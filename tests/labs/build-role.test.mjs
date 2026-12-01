@@ -1,12 +1,12 @@
 import './_env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLabs, resolveBuildRole } from '../../scripts/build-labs.mjs';
+import { runNodeCli } from './_child-process.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-build-role');
@@ -84,7 +84,7 @@ test('CLI child process under a scrubbed realistic GitHub Actions pull_request e
   const run = async (extra) => {
     const state = await fixture();
     const env = { PATH: process.env.PATH, HOME: process.env.HOME, ...GITHUB_PR, ...extra };
-    const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts/build-labs.mjs'), '--content-dir', state.content, '--out-dir', state.out, '--sitemap', path.join(ROOT, 'sitemap.xml'), '--admin-dir', path.join(ROOT, 'labs/admin'), '--css-file', path.join(ROOT, 'labs/labs.css')], { env, encoding: 'utf8' });
+    const result = runNodeCli(path.join(ROOT, 'scripts/build-labs.mjs'), ['--content-dir', state.content, '--out-dir', state.out, '--sitemap', path.join(ROOT, 'sitemap.xml'), '--admin-dir', path.join(ROOT, 'labs/admin'), '--css-file', path.join(ROOT, 'labs/labs.css')], { env });
     return { result, shape: result.status === 0 ? await shape(state.out) : null };
   };
   await t.test('without LABS_BUILD_ROLE the build is a preview (this is why CI must set the role)', async () => {

@@ -45,6 +45,20 @@ jobs:
           node-version: 24
       - name: Test Labs
         run: node --test tests/labs/index.js
+      - name: Install pinned Pillow (hash-checked, wheels only)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/media-venv"
+          "$RUNNER_TEMP/media-venv/bin/python" -m pip install --require-hashes --only-binary=:all: --no-deps -r scripts/requirements-labs-media.txt
+      - name: Test image helper (Pillow must be present, no skips)
+        run: |
+          "$RUNNER_TEMP/media-venv/bin/python" -c "import PIL"
+          status=0
+          "$RUNNER_TEMP/media-venv/bin/python" -m unittest -v tests/test_prepare_image.py > "$RUNNER_TEMP/helper-tests.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/helper-tests.log"
+          [ "$status" -eq 0 ] || exit "$status"
+          if grep -q 'skipped' "$RUNNER_TEMP/helper-tests.log"; then echo "helper tests were skipped" >&2; exit 1; fi
+      - name: Check media (no metadata, size, dimensions, names)
+        run: node scripts/labs-media-check.mjs content/labs/media
       - name: Build public artifact
         run: sh scripts/build-public.sh
       - name: Test routing

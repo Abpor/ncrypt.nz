@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLabs } from '../../scripts/build-labs.mjs';
+import { copyCommittedArticle } from './_article-fixture.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -12,7 +13,7 @@ test('write a complete browser-ready Labs preview export', { skip: !process.env.
   const exportDir = path.resolve(process.env.LABS_EXPORT_DIR); const scratchRoot = path.join(ROOT, 'tests/.tmp-labs'); let scratch;
   try {
     await mkdir(scratchRoot, { recursive: true }); scratch = await mkdtemp(path.join(scratchRoot, 'export-')); const content = path.join(scratch, 'content');
-    await cp(path.join(ROOT, 'content/labs'), content, { recursive: true });
+    await copyCommittedArticle(content);
     const fixtureNames = (await readdir(path.join(ROOT, 'tests/fixtures/labs'))).filter((name) => name.endsWith('.md'));
     for (const name of fixtureNames) await cp(path.join(ROOT, 'tests/fixtures/labs', name), path.join(content, name));
     await cp(path.join(ROOT, 'tests/fixtures/labs/media'), path.join(content, 'media'), { recursive: true, force: true });

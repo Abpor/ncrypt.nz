@@ -11,6 +11,7 @@ import './ci-policy.test.mjs';
 import './ci-fetch.test.mjs';
 import './ci-workflow.test.mjs';
 import './bootstrap-inert.test.mjs';
+import './media-check.test.mjs';
 import './docs-activation.test.mjs';
 import './cms-config.test.mjs';
 import './test-index.test.mjs';

@@ -1,11 +1,11 @@
 import './_env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient, fetchPullMeta, fetchSnapshot } from '../../scripts/labs-fetch-pr.mjs';
 import { checkSnapshot } from '../../scripts/labs-ci-check.mjs';
+import { runNodeCli } from './_child-process.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const HEAD = 'b'.repeat(40); const MERGE_BASE = 'a'.repeat(40);
@@ -125,7 +125,7 @@ test('meta-only mode returns just the live PR state', async () => {
 });
 
 test('CLI argument validation happens before any network use, and --api-root does not exist', async (t) => {
-  const run = (args) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/labs-fetch-pr.mjs'), ...args], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
+  const run = (args) => runNodeCli(path.join(ROOT, 'scripts/labs-fetch-pr.mjs'), args, { env: { PATH: process.env.PATH } });
   for (const [name, args, pattern] of [
     ['bad repo', ['--repo', 'not a repo', '--pr', '1', '--out', 'x'], /owner\/name/],
     ['injection-looking repo', ['--repo', 'o/r;rm -rf', '--pr', '1', '--out', 'x'], /owner\/name/],

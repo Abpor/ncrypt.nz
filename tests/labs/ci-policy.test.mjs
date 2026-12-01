@@ -1,12 +1,12 @@
 import './_env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyLivePr, checkArtifact, checkSnapshot, isForbiddenArtifactFile, validateSnapshot } from '../../scripts/labs-ci-check.mjs';
 import { mediaRefKeys, normaliseMediaRef } from '../../scripts/build-labs.mjs';
+import { runNodeCli } from './_child-process.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-ci-policy');
@@ -72,7 +72,16 @@ test('trusted policy: CMS PR scope, workflow self-modification, branch names and
     const state = snapshot({ branch: 'feature/gate', changes: [{ path: '.github/workflows/labs-policy.yml', status: 'M', type: 'file' }] });
     const result = checkSnapshot({ snapshot: state }); expectCodes(result, []); assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED' && item.level === 'warn'));
   });
-  for (const bad of ['cms/labs/My_Post', 'cms/labs/Upper', 'cms/other/x', 'cms/labs/x/y', 'cms/labs/', 'cms/labs/-x', 'cms/x', 'cms/labs/x..y']) {
+  for (const gate of ['scripts/labs-media-check.mjs', 'scripts/labs-prepare-image.py', 'scripts/requirements-labs-media.txt']) {
+    await t.test(`media gate file ${gate}: developer PR warns, CMS PR is rejected`, () => {
+      const dev = snapshot({ branch: 'feature/media-gate', changes: [{ path: gate, status: 'M', type: 'file' }] });
+      const result = checkSnapshot({ snapshot: dev }); expectCodes(result, []);
+      assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED' && item.level === 'warn' && item.path === gate));
+      const cms = snapshot({ base: { x: art('x') }, head: { x: art('x', 'draft') } }); cms.changes.push({ path: gate, status: 'M', type: 'file' });
+      assert(checkSnapshot({ snapshot: cms }).findings.some((item) => item.code === 'CMS_UNRELATED_CHANGE' && item.path === gate));
+    });
+  }
+  for (const bad of ['cms/labs/My_Post','cms/labs/Upper', 'cms/other/x', 'cms/labs/x/y', 'cms/labs/', 'cms/labs/-x', 'cms/x', 'cms/labs/x..y']) {
     await t.test(`unexpected CMS branch name ${bad}`, () => expectCodes(run({ branch: bad, head: draftHead }), ['CMS_BRANCH_INVALID']));
   }
   await t.test('fork branch named cms/... is not a CMS branch and not an invalid-name error', () => expectCodes(run({ branch: 'cms/other/x', repos: ['o/r', 'fork/r'], head: draftHead }), []));
@@ -186,7 +195,7 @@ test('artifact guard: .env matching and draft-text leak thresholds', async (t) =
 });
 
 test('policy CLI: exit status, annotations and fail-closed input handling', async (t) => {
-  const cli = (args) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/labs-ci-check.mjs'), ...args], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
+  const cli = (args) => runNodeCli(path.join(ROOT, 'scripts/labs-ci-check.mjs'), args, { env: { PATH: process.env.PATH } });
   const write = async (data) => { const file = path.join(await mkdtemp(path.join(SCRATCH, 'cli-')), 'snapshot.json'); await writeFile(file, typeof data === 'string' ? data : JSON.stringify(data)); return file; };
   await t.test('authorised publication passes', async () => {
     const file = await write(snapshot({ base: { x: art('x') }, head: { x: art('x', 'published') }, labels: ['pending_publish'] }));

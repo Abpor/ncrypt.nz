@@ -7,7 +7,7 @@ repo has a built-in `pages-build-deployment` workflow that succeeded on `main` (
 ## Exact manual checks
 
 1. Settings→Pages (source, custom domain, enforce HTTPS).
-2. `gh api repos/Abpor/ncrypt.co.nz/pages`.
+2. `gh api repos/Abpor/ncrypt.nz/pages`.
 3. `curl -sI` of origin hosts with `--resolve`/`github.io` for `/tests/`, `/scripts/`, `/CNAME`, `/.git/`.
 4. Cloudflare dashboard Pages project source/branch/build cmd/output dir.
 5. Cloudflare WAF custom rules matching those 403s.

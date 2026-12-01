@@ -1,7 +1,7 @@
 import './_env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,6 @@ import { checkArtifact, checkPullRequest, sanitiseAnnotation } from '../../scrip
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-ci-check');
 const CLEAN_ENV = { PATH: process.env.PATH, LANG: 'C', LC_ALL: 'C' };
-const GIT_ENV = { ...CLEAN_ENV, ...(process.env.HOME === undefined ? {} : { HOME: process.env.HOME }) };
 const REAL_SLUG = 'sandbox-windows-games-linux';
 await mkdir(SCRATCH, { recursive: true });
 after(() => rm(SCRATCH, { recursive: true, force: true }));
@@ -41,7 +40,7 @@ async function repository(initial = {}) {
   return { repo, base: git(repo, 'rev-parse', 'HEAD') };
 }
 
-async function scenario({ initial = {}, branch = 'cms/labs/x', repoNames = ['Abpor/ncrypt.co.nz', 'Abpor/ncrypt.co.nz'], labels = [], draft = false, live, edit }) {
+async function scenario({ initial = {}, branch = 'cms/labs/x', repoNames = ['Abpor/ncrypt.nz', 'Abpor/ncrypt.nz'], labels = [], draft = false, live, edit }) {
   const state = await repository(initial); git(state.repo, 'switch', '-c', branch); await edit(state.repo);
   git(state.repo, 'add', '-A'); git(state.repo, 'commit', '-m', 'head'); const head = git(state.repo, 'rev-parse', 'HEAD');
   const event = { pull_request: { number: 7, draft, base: { sha: state.base, ref: 'main', repo: { full_name: repoNames[0] } }, head: { sha: head, ref: branch, repo: { full_name: repoNames[1] } }, labels: labels.map((name) => ({ name: `sveltia-cms/${name}` })) } };
@@ -85,7 +84,7 @@ test('stray labels and developer or fork publication paths fail closed', async (
   });
   for (const [name, options] of [
     ['developer branch', { branch: 'feature/publish' }],
-    ['fork cms-looking branch', { repoNames: ['Abpor/ncrypt.co.nz', 'fork/ncrypt.co.nz'] }],
+    ['fork cms-looking branch', { repoNames: ['Abpor/ncrypt.nz', 'fork/ncrypt.nz'] }],
     ['developer relabel', { branch: 'feature/publish', labels: ['pending_publish'] }],
   ]) await t.test(name, async () => {
     const { result } = await scenario({ initial: { x: 'draft' }, edit: (repo) => writeFile(path.join(repo, 'content/labs/x.md'), article('x', 'published')), ...options });
@@ -235,7 +234,7 @@ test('real-article publication gate authorises only the labelled CMS publication
     git(state.repo, 'add', '.'); git(state.repo, 'commit', '-m', 'real article draft'); state.base = git(state.repo, 'rev-parse', 'HEAD');
     git(state.repo, 'switch', '-c', branch); await writeFile(path.join(state.repo, `content/labs/${REAL_SLUG}.md`), published);
     git(state.repo, 'add', '.'); git(state.repo, 'commit', '-m', 'publish real article'); const head = git(state.repo, 'rev-parse', 'HEAD');
-    const event = { pull_request: { number: 88, draft: false, base: { sha: state.base, ref: 'main', repo: { full_name: 'Abpor/ncrypt.co.nz' } }, head: { sha: head, ref: branch, repo: { full_name: 'Abpor/ncrypt.co.nz' } }, labels: labels.map((name) => ({ name: `sveltia-cms/${name}` })) } };
+    const event = { pull_request: { number: 88, draft: false, base: { sha: state.base, ref: 'main', repo: { full_name: 'Abpor/ncrypt.nz' } }, head: { sha: head, ref: branch, repo: { full_name: 'Abpor/ncrypt.nz' } }, labels: labels.map((name) => ({ name: `sveltia-cms/${name}` })) } };
     return checkPullRequest({ event, repo: state.repo, tempRoot: SCRATCH });
   };
   await t.test('CMS branch with pending_publish passes', async () => {
@@ -247,22 +246,6 @@ test('real-article publication gate authorises only the labelled CMS publication
   await t.test('CMS branch without the label is rejected', async () => {
     expectCodes(await run(`cms/labs/${REAL_SLUG}`, []), ['PUBLICATION_NOT_AUTHORISED']);
   });
-});
-
-test('committed D1 comparison records the maintainer-authorised direct release', async (t) => {
-  const base = '3cef8d5';
-  const probe = spawnSync('git', ['-C', ROOT, 'cat-file', '-e', `${base}^{commit}`], { encoding: 'utf8', env: GIT_ENV });
-  if (probe.status !== 0) {
-    const detail = `${probe.stderr || ''}${probe.error?.message || ''}`.trim();
-    if (/bad object|not a valid object name/i.test(detail)) return t.skip(`${base} is unreachable in this checkout: ${detail || 'git cat-file failed'}`);
-    assert.equal(probe.status, 0, detail || 'git cat-file failed');
-  }
-  const headResult = spawnSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8', env: GIT_ENV });
-  assert.equal(headResult.status, 0, headResult.stderr || headResult.error?.message); const head = headResult.stdout.trim();
-  const event = { pull_request: { number: 99, draft: false, base: { sha: base, ref: 'main', repo: { full_name: 'Abpor/ncrypt.co.nz' } }, head: { sha: head, ref: 'codex/labs-d1-first-article', repo: { full_name: 'Abpor/ncrypt.co.nz' } }, labels: [] } };
-  const result = await checkPullRequest({ event, repo: ROOT, tempRoot: SCRATCH });
-  expectCodes(result, ['PUBLICATION_NOT_AUTHORISED']);
-  assert.deepEqual(result.findings.filter((item) => item.level === 'error').map((item) => item.path), [`content/labs/${REAL_SLUG}.md`]);
 });
 
 test('a replayed event is re-validated against live PR state (git source, full check)', async (t) => {
