@@ -1,6 +1,6 @@
 backend:
   name: github
-  repo: Abpor/ncrypt.co.nz
+  repo: Abpor/ncrypt.nz
   branch: main
   preview_context: Cloudflare Pages
   # base_url: add the approved sveltia-cms-auth endpoint before remote use
@@ -9,8 +9,8 @@ publish_mode: editorial_workflow
 show_preview_links: true
 media_folder: content/labs/media
 public_folder: /labs/media
-omit_empty_optional_fields: true
 output:
+  omit_empty_optional_fields: true
   yaml:
     quote: none
     indent_size: 2
@@ -39,6 +39,6 @@ collections:
       - {name: category, label: Category, widget: select, options: [Security, Gaming, Homelab, Automation, AI, Reliability]}
       - {name: tags, label: Tags, widget: list, max: 8, default: []}
       - {name: status, label: Status, widget: select, options: [draft, review, published, unpublished], default: draft, hint: 'Second publication gate: set this to published before clicking Publish/merge, or the article will stay out of the site.'}
-      - {name: cover_image, label: Cover image, widget: image, required: false}
+      - {name: cover_image, label: Cover image, widget: image, choose_url: false, required: false}
       - {name: cover_alt, label: Cover image alt text, widget: string, required: false, hint: 'Required whenever a cover image is selected.'}
       - {name: body, label: Body, widget: markdown, hint: 'Every image must have meaningful, non-empty alt text. Raw HTML is rejected by the build.'}

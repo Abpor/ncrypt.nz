@@ -11,6 +11,20 @@ const ALLOWED_BACKEND_KEYS = new Set([
   'api_root', 'auth_type', 'auth_endpoint', 'app_id', 'commit_messages', 'skip_ci', 'root_dir', 'site_domain', 'auth_scope',
 ]);
 
+// The builder only accepts files under content/labs/media; an external URL breaks the whole build.
+test('every image widget disables URL selection (choose_url: false)', async () => {
+  const config = await readFile(path.join(ROOT, 'labs/admin/config.yml'), 'utf8');
+  const images = config.split('\n').filter((line) => /\bwidget:\s*image\b/.test(line));
+  assert(images.length > 0, 'expected at least one image widget');
+  for (const line of images) assert.match(line, /\bchoose_url:\s*false\b/, `image field must set choose_url: false: ${line.trim()}`);
+});
+
+test('omit_empty_optional_fields is nested under output', async () => {
+  const config = await readFile(path.join(ROOT, 'labs/admin/config.yml'), 'utf8');
+  assert.doesNotMatch(config, /^omit_empty_optional_fields:/m, 'omit_empty_optional_fields must not be top-level');
+  assert.match(config, /^output:\n  omit_empty_optional_fields: true\n  yaml:/m);
+});
+
 test('Sveltia backend config uses only documented 5.0.3 options and safe merge defaults', async () => {
   const config = await readFile(path.join(ROOT, 'labs/admin/config.yml'), 'utf8');
   const backend = config.match(/^backend:\n((?:  .*\n)+)/m)?.[1];
