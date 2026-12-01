@@ -21,7 +21,7 @@ Upload only the file written to the outbox. The helper decodes the input (format
 
 ## After commit (detection): `scripts/labs-media-check.mjs`
 
-`node scripts/labs-media-check.mjs content/labs/media` runs in the `labs-checks` workflow before the build. It is zero-dependency and structural: file signature and container validity (PNG CRCs and pixel-data length, JPEG segment stream and end marker, WebP RIFF and bitstream header), dimensions, size, name, and an allowlist of segments/chunks (anything carrying metadata is rejected). It does not decode pixels. A missing media directory passes.
+`node scripts/labs-media-check.mjs content/labs/media` runs in the `labs-checks` workflow before the build. It is zero-dependency and structural: file signature and container validity (PNG CRCs and pixel-data length, JPEG segment stream and end marker, WebP RIFF and bitstream header), dimensions, size, name, and an allowlist of segments/chunks (anything carrying metadata is rejected). It does not decode pixels. PNG pixel data is inflated only after the header is valid and within 2560 px, with output capped at the exact expected size (Adam7 included), so a decompression bomb is rejected without large allocations; duplicate IHDR/PLTE/tRNS/sRGB/gAMA, non-contiguous IDAT, unsupported interlace/compression and missing PLTE fail closed. A missing media directory passes.
 
 ## Limits you must know
 

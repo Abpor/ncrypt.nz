@@ -72,7 +72,16 @@ test('trusted policy: CMS PR scope, workflow self-modification, branch names and
     const state = snapshot({ branch: 'feature/gate', changes: [{ path: '.github/workflows/labs-policy.yml', status: 'M', type: 'file' }] });
     const result = checkSnapshot({ snapshot: state }); expectCodes(result, []); assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED' && item.level === 'warn'));
   });
-  for (const bad of ['cms/labs/My_Post', 'cms/labs/Upper', 'cms/other/x', 'cms/labs/x/y', 'cms/labs/', 'cms/labs/-x', 'cms/x', 'cms/labs/x..y']) {
+  for (const gate of ['scripts/labs-media-check.mjs', 'scripts/labs-prepare-image.py', 'scripts/requirements-labs-media.txt']) {
+    await t.test(`media gate file ${gate}: developer PR warns, CMS PR is rejected`, () => {
+      const dev = snapshot({ branch: 'feature/media-gate', changes: [{ path: gate, status: 'M', type: 'file' }] });
+      const result = checkSnapshot({ snapshot: dev }); expectCodes(result, []);
+      assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED' && item.level === 'warn' && item.path === gate));
+      const cms = snapshot({ base: { x: art('x') }, head: { x: art('x', 'draft') } }); cms.changes.push({ path: gate, status: 'M', type: 'file' });
+      assert(checkSnapshot({ snapshot: cms }).findings.some((item) => item.code === 'CMS_UNRELATED_CHANGE' && item.path === gate));
+    });
+  }
+  for (const bad of ['cms/labs/My_Post','cms/labs/Upper', 'cms/other/x', 'cms/labs/x/y', 'cms/labs/', 'cms/labs/-x', 'cms/x', 'cms/labs/x..y']) {
     await t.test(`unexpected CMS branch name ${bad}`, () => expectCodes(run({ branch: bad, head: draftHead }), ['CMS_BRANCH_INVALID']));
   }
   await t.test('fork branch named cms/... is not a CMS branch and not an invalid-name error', () => expectCodes(run({ branch: 'cms/other/x', repos: ['o/r', 'fork/r'], head: draftHead }), []));

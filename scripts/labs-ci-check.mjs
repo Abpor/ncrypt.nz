@@ -32,6 +32,8 @@ const GATE_FILES = new Set([
   '.github/workflows/labs-checks.yml', '.github/workflows/labs-policy.yml',
   'scripts/labs-ci-check.mjs', 'scripts/labs-fetch-pr.mjs', 'scripts/build-labs.mjs', 'scripts/labs-schema.mjs',
   'labs/admin/config.yml',
+  // Media-safety gate, its pre-upload helper and the hash-pinned dependency it runs in labs-checks.
+  'scripts/labs-media-check.mjs', 'scripts/labs-prepare-image.py', 'scripts/requirements-labs-media.txt',
 ]);
 const MIN_LEAK_LENGTH = 12;
 export const DEFAULT_BASE_REF = 'main';

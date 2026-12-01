@@ -50,7 +50,8 @@ function parseJpeg(buf, problems) {
 
 function parsePng(buf, problems) {
   if (!buf.subarray(0, 8).equals(PNG_SIG)) { problems.push('not a PNG (bad signature)'); return null; }
-  let pos = 8; let size = null; let header = null; const idat = []; let ended = false; let first = true;
+  let pos = 8; let size = null; let header = null; const idat = []; let ended = false; let first = true; let lastType = '';
+  const counts = { PLTE: 0, tRNS: 0, sRGB: 0, gAMA: 0, IDAT: 0 };
   while (pos + 12 <= buf.length) {
     const length = buf.readUInt32BE(pos); const type = buf.toString('latin1', pos + 4, pos + 8);
     if (pos + 12 + length > buf.length) { problems.push('truncated PNG chunk'); return size; }
@@ -59,27 +60,49 @@ function parsePng(buf, problems) {
     if (first && type !== 'IHDR') problems.push('PNG does not start with IHDR');
     first = false;
     if (!PNG_ALLOWED.has(type)) problems.push(`forbidden PNG chunk ${JSON.stringify(type)} (metadata)`);
-    if (type === 'IHDR' && length === 13) {
-      header = { width: data.readUInt32BE(0), height: data.readUInt32BE(4), depth: data[8], colour: data[9], interlace: data[12] };
-      size = { width: header.width, height: header.height };
-      if (!PNG_DEPTHS[header.colour]?.includes(header.depth)) problems.push('invalid PNG colour type/bit depth');
+    if (type === 'IHDR') {
+      if (header || length !== 13) problems.push('duplicate or malformed PNG IHDR');
+      else {
+        header = { width: data.readUInt32BE(0), height: data.readUInt32BE(4), depth: data[8], colour: data[9], compression: data[10], filter: data[11], interlace: data[12] };
+        size = { width: header.width, height: header.height };
+        if (!PNG_DEPTHS[header.colour]?.includes(header.depth)) problems.push('invalid PNG colour type/bit depth');
+        if (header.compression !== 0 || header.filter !== 0 || header.interlace > 1) problems.push('unsupported PNG compression, filter or interlace method');
+      }
     }
-    if (type === 'IDAT') idat.push(data);
+    if (type === 'IEND' && length !== 0) problems.push('malformed PNG IEND');
+    if (counts[type] !== undefined) { counts[type] += 1; if (type !== 'IDAT' && counts[type] > 1) problems.push(`duplicate PNG chunk ${type}`); }
+    if (type === 'IDAT') { if (lastType !== 'IDAT' && counts.IDAT > 1) problems.push('PNG IDAT chunks are not contiguous'); idat.push(data); }
+    else if (['PLTE', 'tRNS', 'sRGB', 'gAMA'].includes(type) && counts.IDAT) problems.push(`PNG chunk ${type} after image data`);
+    lastType = type;
     pos += 12 + length;
     if (type === 'IEND') { ended = true; break; }
   }
   if (!ended) problems.push('PNG has no IEND');
   else if (pos !== buf.length) problems.push('data after PNG IEND');
-  if (header && idat.length) {
-    try {
-      const raw = inflateSync(Buffer.concat(idat));
-      if (!header.interlace && PNG_CHANNELS[header.colour]) {
-        const rowBytes = Math.ceil(header.width * PNG_CHANNELS[header.colour] * header.depth / 8);
-        if (raw.length !== (rowBytes + 1) * header.height) problems.push('PNG pixel data length does not match header');
-      }
-    } catch { problems.push('PNG pixel data does not decompress'); }
+  if (header?.colour === 3 && !counts.PLTE) problems.push('indexed PNG has no PLTE');
+  if (header && [0, 4].includes(header.colour) && counts.PLTE) problems.push('PLTE not allowed for this PNG colour type');
+  if (header && counts.IDAT) {
+    // Never inflate until the header is fully valid and within limits; cap output at expected+1 byte so
+    // a decompression bomb costs at most the real image size in memory.
+    const usable = problems.length === 0 && header.width >= 1 && header.height >= 1 && header.width <= MAX_DIMENSION && header.height <= MAX_DIMENSION;
+    if (usable) {
+      const expected = pngRawLength(header);
+      try {
+        const raw = inflateSync(Buffer.concat(idat), { maxOutputLength: expected + 1 });
+        if (raw.length !== expected) problems.push('PNG pixel data length does not match header');
+      } catch (error) { problems.push(error.code === 'ERR_BUFFER_TOO_LARGE' ? 'PNG pixel data is larger than the header allows (decompression bomb)' : 'PNG pixel data does not decompress'); }
+    }
   } else if (ended) problems.push('PNG has no image data');
   return size;
+}
+
+// Exact decompressed size for the declared layout (Adam7 passes summed for interlaced images).
+function pngRawLength({ width, height, depth, colour, interlace }) {
+  const bits = PNG_CHANNELS[colour] * depth;
+  const rows = (w, h) => (w && h ? (Math.ceil(w * bits / 8) + 1) * h : 0);
+  if (!interlace) return rows(width, height);
+  const passes = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
+  return passes.reduce((sum, [x0, y0, dx, dy]) => sum + rows(Math.ceil((width - x0) / dx), Math.ceil((height - y0) / dy)), 0);
 }
 
 function parseWebp(buf, problems) {
