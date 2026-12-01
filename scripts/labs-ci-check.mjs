@@ -54,8 +54,12 @@ function workflowFindings(changes, source) {
     const text = source.workflowText?.(change.path);
     if (typeof text !== 'string' || text.length > MAX_WORKFLOW_BYTES) { findings.push(err('WORKFLOW_UNREADABLE', 'The changed workflow could not be read within limits, so its job names cannot be verified.', change.path)); continue; }
     const code = codeLines(text);
-    for (const [file, name] of REVIEWED_WORKFLOWS) if (file !== change.path && code.toLowerCase().includes(name)) findings.push(err('WORKFLOW_CHECK_NAME_COLLISION', `This workflow mentions "${name}", which belongs to ${file}; a second source of that check name could satisfy a required check.`, change.path));
-    if (/^ {4}name:.*\$\{\{/m.test(code)) findings.push(err('WORKFLOW_DYNAMIC_JOB_NAME', 'Job names must be literal; an expression could construct another job\'s check name.', change.path));
+    // Whitespace, quotes and backslashes are stripped first so a name split across lines cannot hide.
+    const collapsed = code.replace(/[\s\\"']/g, '').toLowerCase();
+    for (const [file, name] of REVIEWED_WORKFLOWS) if (file !== change.path && collapsed.includes(name)) findings.push(err('WORKFLOW_CHECK_NAME_COLLISION', `This workflow mentions "${name}", which belongs to ${file}; a second source of that check name could satisfy a required check.`, change.path));
+    if (/^\s*name:.*\$\{\{/m.test(code)) findings.push(err('WORKFLOW_DYNAMIC_JOB_NAME', 'Names must be literal; an expression could construct another job\'s check name.', change.path));
+    // The reviewed workflows use plain block YAML. Constructs that can spell a name indirectly are refused (fail closed).
+    if (/\\[ux]/.test(code) || /\\[ \t]*$/m.test(code) ||/^\s*["'][^"']*["']\s*:/m.test(code) || /:\s+[&*][\w-]+/.test(code) || /^\s*jobs:\s*[{[]/m.test(code) || /^\s+[\w-]+:\s*\{/m.test(code)) findings.push(err('WORKFLOW_OBFUSCATED_NAME', 'The workflow uses escapes, quoted keys, anchors or flow mappings that could hide a job name; keep it plain block YAML.', change.path));
   }
   return findings;
 }

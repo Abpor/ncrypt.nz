@@ -109,6 +109,13 @@ test('trusted policy: CMS PR scope, workflow self-modification, branch names and
     expectCodes(spoof('labs-checks.yml', "  other:\n    name: ${{ format('labs-{0}', 'policy') }}\n"), ['WORKFLOW_DYNAMIC_JOB_NAME']);
     // a comment may mention the other workflow (the real files do) without tripping the guard
     expectCodes(spoof('labs-checks.yml', '# see labs-policy.yml\n'), []);
+    // indirect spellings of the name (YAML double-quoted line folding, escapes, quoted keys, anchors, flow style)
+    expectCodes(spoof('labs-checks.yml', '  other:\n    name: "labs-\\\n      policy"\n'), ['WORKFLOW_CHECK_NAME_COLLISION', 'WORKFLOW_OBFUSCATED_NAME']);
+    expectCodes(spoof('labs-checks.yml', '  other:\n    name: "\\x6cabs-policy"\n'), ['WORKFLOW_OBFUSCATED_NAME']);
+    expectCodes(spoof('labs-checks.yml', '  "other":\n    runs-on: ubuntu-24.04\n'), ['WORKFLOW_OBFUSCATED_NAME']);
+    expectCodes(spoof('labs-checks.yml', '  other: &anchor\n    runs-on: ubuntu-24.04\n  again: *anchor\n'), ['WORKFLOW_OBFUSCATED_NAME']);
+    expectCodes(spoof('labs-checks.yml', '  other: { runs-on: ubuntu-24.04 }\n'), ['WORKFLOW_OBFUSCATED_NAME']);
+    expectCodes(spoof('labs-checks.yml', '        name: ${{ matrix.n }}\n'), ['WORKFLOW_DYNAMIC_JOB_NAME']);
   });
   await t.test('developer PR: unreadable or oversized changed reviewed workflow fails closed', () => {
     const base = { branch: 'feature/wf', changes: [{ path: `${WF}labs-checks.yml`, status: 'M', type: 'file' }] };

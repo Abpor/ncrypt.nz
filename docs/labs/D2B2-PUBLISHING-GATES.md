@@ -12,7 +12,7 @@ Required checks are matched by **job name** (plus an optional app id). GitHub's 
 - Developer PRs get a prominent `WORKFLOW_CHANGED` warning for any workflow change.
 - A developer PR may not add or modify any workflow other than `labs-policy.yml` and `labs-checks.yml` (`WORKFLOW_NOT_REVIEWED`). Adding a workflow takes a prior, separately reviewed change to the list.
 - The reviewed workflows may not be deleted or renamed away (`WORKFLOW_GATE_REMOVED`).
-- A changed reviewed workflow is read from the PR head as data and rejected if it mentions the other reviewed check name outside comments, or builds a job name from an expression (`WORKFLOW_CHECK_NAME_COLLISION`, `WORKFLOW_DYNAMIC_JOB_NAME`). If it cannot be read, fail closed (`WORKFLOW_UNREADABLE`).
+- A changed reviewed workflow is read from the PR head as data and rejected if it mentions the other reviewed check name outside comments, or builds a job name from an expression (`WORKFLOW_CHECK_NAME_COLLISION`, `WORKFLOW_DYNAMIC_JOB_NAME`). Whitespace, quotes and backslashes are stripped before the name test, and escapes, line-ending backslashes, quoted keys, anchors and flow mappings are refused outright (`WORKFLOW_OBFUSCATED_NAME`) because the reviewed files use plain block YAML. If it cannot be read, fail closed (`WORKFLOW_UNREADABLE`). Residual risk: this is a text scan, not a YAML parser; the maintainer review that `WORKFLOW_CHANGED` demands is the final control.
 
 The trust model is unchanged: `labs-policy` still runs only base-branch code, has read-only permissions and no secrets, and never executes PR code. Workflow text is fetched through the API and scanned, never run. This is defence in depth, not a proof: the final control is a human merging, and production needs a manual deploy.
 
