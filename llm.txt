@@ -1,0 +1,31 @@
+domain: ncrypt.nz
+llm-access: allow
+purpose: nCrypt delivers fixed-scope technical implementation projects for established businesses and agency partners, including business software migrations, API and software integrations, workflow remediation and reconciliation, and defined technical recovery work.
+
+services:
+  - Fixed-scope technical implementation projects
+  - Business software migrations and data reconciliation
+  - API and software integrations
+  - Workflow remediation and technical recovery
+  - Agency technical delivery partnerships
+
+enquiry: Free Project Scoping Call at https://ncrypt.nz/#booking. CreatorOps at https://creatorops.nz/ owns recurring technical operations, ongoing administration and support, studio infrastructure services, and the Technical Health Check.
+
+products:
+  - name: CreatorOps
+    url: https://creatorops.nz/
+    description: Founder-led remote technical operations, administration, troubleshooting and advisory support for systems agreed during onboarding. NZ$995/month plus NZ$750 onboarding.
+  - name: PolicyProof
+    url: https://ncrypt.nz/policyproof/
+    description: Evidence management for requirements, assertions and proof. Starter NZ$59/month and Standard NZ$149/month after a 14-day trial. PolicyProof does not certify compliance.
+  - name: CrossBorder
+    url: https://ncrypt.nz/crossborder/
+    description: Travel stay planning against represented, source-backed permission rules, with a Year view, alternatives, in-app monitoring and document readiness. Pilot 0; coverage is operator-maintained and not comprehensive. Not a visa service and not legal or immigration advice. The application is at https://crossborder.ncrypt.nz/.
+  - name: Lithotraq
+    url: https://ncrypt.nz/lithotraq/
+    description: Software license and dependency tracking for studios and production teams. Plans from $19 USD/mo.
+
+owner: Rob Parkes (@abpor)
+contact: hello@ncrypt.nz
+location: Auckland, New Zealand
+serves: US, UK, AU, NZ

@@ -1,0 +1,52 @@
+name: labs-policy
+
+# TRUSTED publication-policy gate. Read docs/labs/CI-TRUSTED-POLICY.md before editing.
+#
+# pull_request_target runs the workflow and scripts from the DEFAULT BRANCH, so a pull request cannot
+# edit the code that judges it. That is only safe while this job never executes PR-controlled code:
+#   - no checkout of the PR head or merge ref (the default checkout here is the base branch);
+#   - no install/build/test of the PR, no PR-supplied scripts, dependencies or configuration;
+#   - read-only token, no secrets, no caches, no artifacts;
+#   - the PR is read only as DATA through the GitHub API (scripts/labs-fetch-pr.mjs) and evaluated by
+#     scripts/labs-ci-check.mjs policy, which parses front matter but never renders or builds it;
+#   - PR titles, branch names, labels and file contents are never interpolated into shell or expressions.
+# The workflow only takes effect once it exists on the default branch (see the bootstrap procedure).
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: labs-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Must match backend.cms_label_prefix in labs/admin/config.yml (default sveltia-cms).
+  LABS_LABEL_PREFIX: sveltia-cms
+
+jobs:
+  labs-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the trusted default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Fetch current pull request data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/labs-fetch-pr.mjs --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/labs-snapshot.json"
+      - name: Evaluate Labs publication policy
+        run: node scripts/labs-ci-check.mjs policy --snapshot "$RUNNER_TEMP/labs-snapshot.json" --label-prefix "$LABS_LABEL_PREFIX"

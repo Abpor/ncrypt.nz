@@ -1,0 +1,44 @@
+backend:
+  name: github
+  repo: Abpor/ncrypt.co.nz
+  branch: main
+  preview_context: Cloudflare Pages
+  # base_url: add the approved sveltia-cms-auth endpoint before remote use
+
+publish_mode: editorial_workflow
+show_preview_links: true
+media_folder: content/labs/media
+public_folder: /labs/media
+omit_empty_optional_fields: true
+output:
+  yaml:
+    quote: none
+    indent_size: 2
+    indent_sequences: true
+    block_quote: literal
+# local_backend: true # Enable only while running the documented local proxy.
+
+collections:
+  - name: labs
+    label: Labs
+    folder: content/labs
+    extension: md
+    format: yaml-frontmatter
+    slug: "{{fields.slug}}"
+    identifier_field: title
+    preview_path: "/labs/{{fields.slug}}/"
+    create: true
+    delete: false
+    fields:
+      - {name: title, label: Title, widget: string}
+      - {name: slug, label: Slug, widget: string, pattern: ['^[a-z0-9]+(-[a-z0-9]+)*$', 'Use lowercase kebab-case.']}
+      - {name: description, label: Description, widget: string, hint: 'Maximum 180 characters.', pattern: ['^.{1,180}$', 'Use 1–180 characters.']}
+      - {name: date, label: Published date, widget: datetime, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD}
+      - {name: updated, label: Updated date, widget: datetime, required: false, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD}
+      - {name: author, label: Author, widget: string, default: 'nCrypt Labs', required: false}
+      - {name: category, label: Category, widget: select, options: [Security, Gaming, Homelab, Automation, AI, Reliability]}
+      - {name: tags, label: Tags, widget: list, max: 8, default: []}
+      - {name: status, label: Status, widget: select, options: [draft, review, published, unpublished], default: draft, hint: 'Second publication gate: set this to published before clicking Publish/merge, or the article will stay out of the site.'}
+      - {name: cover_image, label: Cover image, widget: image, required: false}
+      - {name: cover_alt, label: Cover image alt text, widget: string, required: false, hint: 'Required whenever a cover image is selected.'}
+      - {name: body, label: Body, widget: markdown, hint: 'Every image must have meaningful, non-empty alt text. Raw HTML is rejected by the build.'}

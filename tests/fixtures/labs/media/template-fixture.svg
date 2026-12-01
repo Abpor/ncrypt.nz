@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">nCrypt Labs fixture grid</title>
+  <desc id="desc">A green technical grid used only in automated fixture previews.</desc>
+  <rect width="640" height="360" fill="#080c0b"/>
+  <path d="M0 72h640M0 144h640M0 216h640M0 288h640M128 0v360M256 0v360M384 0v360M512 0v360" stroke="#00ffa0" stroke-opacity=".25"/>
+  <text x="320" y="190" fill="#00ffa0" font-family="monospace" font-size="28" text-anchor="middle">TEST FIXTURE</text>
+</svg>

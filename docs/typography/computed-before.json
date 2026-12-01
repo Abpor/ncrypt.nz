@@ -1,0 +1,32 @@
+{
+  "capturedAt": "2026-12-02",
+  "browserComputedStylesAvailable": false,
+  "screenshotsAvailable": false,
+  "renderedFont": null,
+  "reason": "Chromium exited before creating a page: FATAL content/browser/sandbox_host_linux.cc:41 Check failed: shutdown: Operation not permitted (1).",
+  "attempt": {
+    "engine": "Playwright Python with bundled chromium_headless_shell-1234",
+    "input": "file://.../public/index.html",
+    "flags": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-breakpad",
+      "--disable-crash-reporter",
+      "--no-zygote",
+      "--single-process"
+    ],
+    "workspaceLocalProfile": true
+  },
+  "sourceMeasurements": {
+    "home": { "h1": "clamp(2.4rem, 5.5vw, 4.2rem) / 1.05 / -0.03em", "h2": "clamp(1.6rem, 3vw, 2.4rem) / normal / -0.025em", "body": "15px / 1.7 DM Mono" },
+    "tools": { "h1": "clamp(2.2rem, 5vw, 3.8rem) / 1.05 / -0.03em", "body": "15px / 1.7 DM Mono" },
+    "lithotraq": { "h1": "clamp(2.2rem, 5vw, 3.8rem) / 1.06 / -0.03em", "h2": "clamp(1.6rem, 3vw, 2.3rem) / normal / -0.025em", "body": "15px / 1.7 DM Mono" },
+    "crossborder": { "h1": "clamp(2.4rem, 5vw, 4.5rem) / 1.08", "h2": "clamp(1.7rem, 3vw, 2.5rem) / 1.15", "body": "16px / 1.6 system-ui" },
+    "crossborderHowItWorks": { "h1": "clamp(2.2rem, 4.5vw, 3.6rem) / 1.1", "h2": "clamp(1.5rem, 2.6vw, 2.1rem) / 1.2", "body": "16px / 1.6 system-ui" },
+    "crossborderSecurity": { "h1": "clamp(2.2rem, 4.5vw, 3.6rem) / 1.1", "h2": "clamp(1.4rem, 2.4vw, 1.9rem) / 1.2", "body": "16px / 1.6 system-ui" },
+    "policyproof": { "h1": "clamp(2.4rem, 5vw, 4.5rem) / 1.08", "h2": "clamp(1.7rem, 3vw, 2.5rem) / 1.15", "body": "16px / 1.6 system-ui" },
+    "notFound": { "h1": "clamp(2.2rem, 4.5vw, 3.6rem) / 1.1", "h2": "clamp(1.4rem, 2.4vw, 1.9rem) / 1.2", "body": "16px / 1.6 system-ui" },
+    "labsLanding": { "h1Mobile": "2.2rem / 1.1 / -0.02em", "h1Tablet": "3.4rem / 1.04 / -0.035em", "h1Desktop": "4.8rem / 0.98 / -0.045em" },
+    "labsArticle": { "h1Mobile": "2.1rem / 1.12 / -0.02em", "h1Tablet": "2.8rem / 1.08 / -0.03em", "h1Desktop": "3.6rem / 1.04 / -0.04em", "body": "17px / 1.7 system sans" }
+  }
+}

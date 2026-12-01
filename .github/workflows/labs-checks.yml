@@ -1,0 +1,69 @@
+name: labs-checks
+
+# Unprivileged build/regression workflow. It runs PR-controlled code, so it only has a read-only
+# token and no secrets, persists no checkout credential, and never deploys or writes to GitHub.
+# The AUTHORITATIVE publication decision is made by labs-policy.yml (pull_request_target, trusted
+# code from the default branch only); this job adds build, test and artifact verification.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: labs-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Must match backend.cms_label_prefix in labs/admin/config.yml (default sveltia-cms).
+  LABS_LABEL_PREFIX: sveltia-cms
+
+jobs:
+  labs-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # GitHub sets GITHUB_REF_NAME=<n>/merge on pull_request runs, which would make every Labs build a
+    # noindex "preview". LABS_BUILD_ROLE=ci-production explicitly asks for a production-shaped
+    # validation artifact; it is refused outside GitHub Actions and on Cloudflare Pages builds, and
+    # nothing is deployed from here. It is job-wide because tests/test_routing.py rebuilds public/
+    # itself with the inherited environment. The Labs unit tests scrub it (tests/labs/_env.mjs).
+    env:
+      LABS_BUILD_ROLE: ci-production
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Test Labs
+        run: node --test tests/labs/index.js
+      - name: Build public artifact
+        run: sh scripts/build-public.sh
+      - name: Test routing
+        run: python3 -m unittest tests/test_routing.py
+      - name: Guard public artifact
+        run: node scripts/labs-ci-check.mjs artifact --public public --content content/labs
+      - name: Fetch live pull request state
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/labs-fetch-pr.mjs --meta-only --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/pr-live.json"
+      - name: Check pull request publication controls
+        run: node scripts/labs-ci-check.mjs pr --event "$GITHUB_EVENT_PATH" --live-pr "$RUNNER_TEMP/pr-live.json" --label-prefix "$LABS_LABEL_PREFIX" --expected-file "$RUNNER_TEMP/labs-expected"
+      - name: Confirm expected publications
+        run: |
+          while IFS= read -r slug
+          do
+            case "$slug" in
+              ''|*[!a-z0-9-]*) echo "invalid expected slug" >&2; exit 1 ;;
+            esac
+            node scripts/build-labs.mjs --expect-published "$slug"
+          done < "$RUNNER_TEMP/labs-expected"

@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fixed-Scope Technical Implementation Projects | nCrypt NZ</title>
+  <meta name="description" content="nCrypt delivers fixed-scope migrations, integrations, workflow remediation and technical recovery projects for established businesses and agency partners." />
+  <link rel="canonical" href="https://ncrypt.nz/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ncrypt.nz/" />
+  <meta property="og:title" content="Fixed-Scope Technical Implementation Projects | nCrypt" />
+  <meta property="og:description" content="Defined migrations, integrations, workflow remediation and technical recovery projects, scoped and handed over clearly." />
+  <meta property="og:site_name" content="nCrypt" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Fixed-Scope Technical Implementation Projects | nCrypt" />
+  <meta name="twitter:description" content="Defined migrations, integrations, workflow remediation and technical recovery projects." />
+  <meta name="twitter:site" content="@ncryptnz" />
+
+  <!-- Schema: Organization -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "nCrypt",
+    "url": "https://ncrypt.nz",
+    "logo": "https://ncrypt.nz/assets/images/rob_portrait.jpg",
+    "description": "Fixed-scope technical implementation projects for established businesses and agency partners, including migrations, integrations, workflow remediation and technical recovery.",
+    "founder": {
+      "@type": "Person",
+      "name": "Rob Parkes",
+      "sameAs": "https://www.linkedin.com/in/robert-parkes-ncrypt/"
+    },
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "email": "hello@ncrypt.nz",
+      "contactType": "customer support"
+    },
+    "sameAs": [
+      "https://www.linkedin.com/in/robert-parkes-ncrypt/",
+      "https://github.com/Abpor",
+      "https://www.youtube.com/@ncryptnz"
+    ],
+    "areaServed": ["US", "GB", "AU", "NZ"],
+    "serviceType": ["Technical Implementation", "Business Software Migration", "API Integration", "Workflow Remediation", "Technical Recovery"]
+  }
+  </script>
+
+  <!-- Schema: WebSite (enables sitelinks search box) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "nCrypt",
+    "url": "https://ncrypt.nz"
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css" />
+
+  <style>
+    :root {
+      --bg: #080c0b;
+      --surface: #0e1512;
+      --surface2: #141c19;
+      --border: rgba(0,255,160,0.12);
+      --accent: #00ffa0;
+      --accent2: #00c8ff;
+      --text: #e8f0ec;
+      --muted: #7a9488;
+      --danger: #ff4d6d;
+      --mono: 'DM Mono', monospace;
+      --display: 'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 15px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* GRID NOISE TEXTURE */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,160,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,160,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2.5rem;
+      background: rgba(8,12,11,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-logo span { color: var(--text); }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--accent); }
+
+    .nav-cta {
+      background: var(--accent);
+      color: #000 !important;
+      padding: 0.5rem 1.2rem;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .nav-cta:hover { background: #00d880 !important; color: #000 !important; }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 6rem 2.5rem 4rem;
+      z-index: 1;
+    }
+
+    .hero-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.85rem;
+      border-radius: 2px;
+      margin-bottom: 2rem;
+      background: rgba(0,255,160,0.05);
+    }
+
+    .hero-tag::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 1.5rem;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 560px;
+      margin-bottom: 2.5rem;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 4rem;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--accent);
+      color: #000;
+      font-family: var(--mono);
+      font-weight: 500;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      padding: 0.85rem 1.8rem;
+      border-radius: 4px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .btn-primary:hover { background: #00d880; transform: translateY(-1px); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      padding: 0.85rem 1.8rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* TWO-PROBLEM SPLIT */
+    .problems {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 0;
+    }
+
+    .problem-card {
+      background: var(--surface);
+      padding: 2rem;
+    }
+
+    .problem-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .problem-card h3 {
+      font-family: var(--display);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .problem-card p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .problem-card .examples {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .example-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .example-item::before {
+      content: '→';
+      color: var(--danger);
+      flex-shrink: 0;
+    }
+
+    .problem-card.slow .example-item::before {
+      color: #ffaa00;
+    }
+
+    /* SECTION WRAPPER */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 5rem 2.5rem;
+    }
+
+    .section-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    h2 {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 520px;
+      margin-bottom: 3rem;
+      line-height: 1.75;
+    }
+
+    /* PRODUCTS */
+    .products-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.25s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s;
+    }
+
+    .product-card:hover::before { transform: scaleX(1); }
+    .product-card:hover { border-color: rgba(0,255,160,0.3); transform: translateY(-2px); }
+
+    .product-card.alt::before { background: var(--accent2); }
+    .product-card.alt:hover { border-color: rgba(0,200,255,0.3); }
+
+    .product-badge {
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.6rem;
+      border-radius: 2px;
+      margin-bottom: 1.2rem;
+      display: inline-block;
+      background: rgba(0,255,160,0.05);
+    }
+
+    .product-card.alt .product-badge {
+      color: var(--accent2);
+      background: rgba(0,200,255,0.05);
+    }
+
+    .product-card h3 {
+      font-family: var(--display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .product-card p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      flex: 1;
+      line-height: 1.65;
+      margin-bottom: 1.5rem;
+    }
+
+    .product-link {
+      font-size: 0.8rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .product-card.alt .product-link { color: var(--accent2); }
+
+    /* ABOUT STRIP */
+    .about-strip {
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .about-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 3rem;
+    }
+
+    .about-photo {
+      width: 120px;
+      height: 120px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      object-fit: cover;
+      flex-shrink: 0;
+      filter: grayscale(20%);
+    }
+
+    .about-text h3 {
+      font-family: var(--display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.3rem;
+    }
+
+    .about-text .role {
+      font-size: 0.75rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .about-text p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+    }
+
+    /* AUDIT CTA */
+    .audit-section {
+      background: linear-gradient(135deg, rgba(0,255,160,0.06) 0%, rgba(0,200,255,0.04) 100%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .audit-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    .audit-text h2 {
+      margin-bottom: 0.5rem;
+    }
+
+    .audit-text p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      max-width: 440px;
+    }
+
+    .audit-detail {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .audit-detail-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .audit-detail-item i {
+      color: var(--accent);
+      width: 14px;
+    }
+
+    .audit-actions {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+
+    .audit-price {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* BOOKING EMBED */
+    .booking-section { background: var(--surface); }
+    .booking-inner { max-width: 900px; margin: 0 auto; }
+    .tidycal-embed { margin-top: 1.5rem; min-height: 400px; }
+    .booking-fallback { margin-top: 1rem; color: var(--muted); }
+    .booking-fallback a { color: var(--accent); }
+
+    /* FOOTER */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 2.5rem;
+    }
+
+    .footer-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-logo {
+      font-family: var(--display);
+      font-weight: 800;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.78rem;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--accent); }
+
+    .footer-copy {
+      font-size: 0.72rem;
+      color: var(--muted);
+      width: 100%;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      nav { padding: 1rem 1.25rem; }
+      nav { position: relative; flex-wrap: wrap; gap: .75rem; }
+      .nav-links { display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+      .hero { padding: 5rem 1.25rem 3rem; }
+      section { padding: 3.5rem 1.25rem; }
+      .problems { grid-template-columns: 1fr; }
+      .products-grid { grid-template-columns: 1fr; }
+      .about-inner { flex-direction: column; gap: 1.5rem; }
+      .audit-inner { flex-direction: column; }
+      .audit-actions { width: 100%; }
+      footer { padding: 2rem 1.25rem; }
+      .footer-inner { flex-direction: column; gap: 1rem; }
+    }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+  <link rel="stylesheet" href="/assets/typography.css" />
+
+  <!-- Microsoft Clarity -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "so1x1u75w3");
+  </script>
+  <script async defer src="https://app.visitortracking.com/assets/js/tracer.js" > </script>
+  <script>
+    function init_tracer() {
+      try {
+        if (typeof Tracer !== "function") return;
+        new Tracer({
+          websiteId : 'd4232a2c-7f94-4ef8-9172-511d931576b1',
+          async : true,
+          debug : false
+        });
+      } catch (e) { /* optional analytics must not break the page */ }
+    }
+  </script> 
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZC6K0BLN8K"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZC6K0BLN8K');
+  </script>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="/" class="nav-logo">n<span>Crypt</span></a>
+    <ul class="nav-links">
+      <li><a href="https://creatorops.nz/">CreatorOps (studio IT)</a></li>
+      <li><a href="/policyproof/">PolicyProof</a></li>
+      <li><a href="/crossborder/">CrossBorder</a></li>
+      <li><a href="/lithotraq/">Lithotraq</a></li>
+      <li><a href="/tools/">Tools</a></li>
+      <li><a href="/labs/">Labs</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#audit" class="nav-cta" data-track="audit_cta_clicked">Free Scoping Call →</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-tag">Fixed-Scope Technical Implementation</div>
+      <h1>Get the technical project<br><em>unstuck</em><br>and handed over.</h1>
+      <p class="hero-sub">
+        nCrypt delivers defined migrations, integrations, workflow remediation and technical recovery projects
+        for established businesses and agency partners.
+      </p>
+      <div class="hero-actions">
+        <a href="#audit" class="btn-primary" data-track="audit_cta_clicked"><i class="fas fa-search"></i> Book a Free Project Scoping Call</a>
+        <a href="#products" class="btn-secondary">See What We Do →</a>
+      </div>
+      <p style="margin-top:2rem; font-size:0.82rem; color:var(--muted);">
+        Running a creative or production studio?
+        <a href="https://creatorops.nz/services/it-support-for-creative-studios/" style="color:var(--accent); text-decoration:none;">
+          CreatorOps is our ongoing remote IT and operations service for studios →
+        </a>
+      </p>
+
+      <!-- TWO PROBLEMS -->
+      <div class="problems">
+        <div class="problem-card">
+          <div class="problem-icon">⚡</div>
+          <h3>Defined implementation</h3>
+          <p>A technical change needs a clear scope, controlled delivery and a usable handover.</p>
+          <div class="examples">
+            <span class="example-item">Business software and data migrations</span>
+            <span class="example-item">API and software integrations</span>
+            <span class="example-item">Agency technical delivery partnerships</span>
+            <span class="example-item">Defined infrastructure changes</span>
+          </div>
+        </div>
+        <div class="problem-card slow">
+          <div class="problem-icon">🕳️</div>
+          <h3>Repair and reconciliation</h3>
+          <p>A broken or inherited system needs evidence, remediation and a bounded recovery plan.</p>
+          <div class="examples">
+            <span class="example-item">Failed or incomplete workflow hand-offs</span>
+            <span class="example-item">Data that no longer agrees between systems</span>
+            <span class="example-item">Fragile automations and integrations</span>
+            <span class="example-item">Technical recovery after a failed change</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <section id="products">
+    <div class="section-inner">
+      <div class="section-label">// Products</div>
+      <h2>Ways to keep operations in order</h2>
+      <p class="section-sub">nCrypt is the company behind CreatorOps (ongoing remote technical operations), PolicyProof (evidence management), CrossBorder (travel stay planning) and Lithotraq (licence tracking).</p>
+
+      <div class="products-grid">
+        <a href="https://creatorops.nz/" class="product-card">
+          <span class="product-badge">Ongoing remote support</span>
+          <h3>CreatorOps</h3>
+          <p>Founder-led remote administration, troubleshooting and advisory support for the systems agreed during onboarding. NZ$995/month plus NZ$750 onboarding. Prices are in New Zealand dollars (NZD).</p>
+          <span class="product-link">Explore CreatorOps <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <a href="/policyproof/" class="product-card alt">
+          <span class="product-badge">Evidence management</span>
+          <h3>PolicyProof</h3>
+          <p>Organise requirements, assertions and proof for customer questionnaires, insurance renewal and recurring reviews. From NZ$59/month after a 14-day trial.</p>
+          <span class="product-link">Explore PolicyProof <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <a href="/crossborder/" class="product-card alt">
+          <span class="product-badge">Travel readiness · Pilot 0</span>
+          <h3>CrossBorder</h3>
+          <p>Plan stays abroad against represented, source-backed permission rules, and see what needs re-checking when rules change. Not a visa service.</p>
+          <span class="product-link">Explore CrossBorder <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <a href="/lithotraq/" class="product-card alt">
+          <span class="product-badge">Layer 2 — Stability</span>
+          <h3>Lithotraq</h3>
+          <p>License and dependency tracking for studios and production teams. We watch every renewal date, flag every approaching expiry, and make sure nothing expires quietly mid-project.</p>
+          <span class="product-link">Explore Lithotraq <i class="fas fa-arrow-right"></i></span>
+        </a>
+      </div>
+    <p style="margin-top:0.75rem; font-size:0.82rem; color:var(--muted);">
+      Looking for practical utilities?
+      <a href="/tools/" style="color:var(--accent); text-decoration:none;">
+        Explore free nCrypt tools →
+      </a>
+    </p>
+  </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="about-strip">
+    <div class="about-inner">
+      <img src="assets/images/rob_portrait.jpg" alt="Rob Parkes, nCrypt" class="about-photo" />
+      <div class="about-text">
+        <h3>Rob Parkes</h3>
+        <div class="role">Founder · nCrypt</div>
+        <p>
+          Background in IT/MSP operations, ISP infrastructure, VoIP, and systems automation. 
+          Built nCrypt to bring disciplined scoping, implementation and handover to technical projects
+          that are too important to leave half-finished but do not require another ongoing IT contract.
+          Based in New Zealand and available remotely to clients in New Zealand, Australia, the US and the UK, by arrangement.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIT CTA -->
+  <section id="audit">
+    <div class="section-inner">
+      <div class="audit-section" style="padding: 3rem;">
+        <div class="audit-inner">
+          <div class="audit-text">
+            <div class="section-label">// Free Project Scoping Call</div>
+            <h2>Bring one defined technical problem.</h2>
+            <p>We will clarify the current state, the outcome you need and the main dependencies. If the work fits nCrypt, the next step is a written project scope. No pitch, no obligation.</p>
+            <div class="audit-detail">
+              <div class="audit-detail-item"><i class="fas fa-check"></i> One project, repair or implementation problem</div>
+              <div class="audit-detail-item"><i class="fas fa-check"></i> Source systems, constraints and desired outcome</div>
+              <div class="audit-detail-item"><i class="fas fa-check"></i> Clear fit and next-step decision</div>
+              <div class="audit-detail-item"><i class="fas fa-check"></i> Ongoing support routes to CreatorOps where appropriate</div>
+            </div>
+          </div>
+          <div class="audit-actions">
+            <a href="#booking" class="btn-primary" data-track="audit_cta_clicked" style="width:100%; justify-content: center;"><i class="fas fa-calendar"></i> Book Free Scoping Call</a>
+            <a href="mailto:hello@ncrypt.nz" class="btn-secondary" style="width:100%; justify-content: center;"><i class="fas fa-envelope"></i> Email Us Directly</a>
+            <p class="audit-price">Free. No credit card.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOKING -->
+  <section id="booking" class="booking-section">
+    <div class="booking-inner">
+      <div class="section-label">// Book a Session</div>
+      <h2>Schedule your free project scoping call</h2>
+      <p class="section-sub" style="margin-bottom:0;">Pick a time and we will confirm the session. Bring the current state, the systems involved and the outcome you need.</p>
+      <div class="tidycal-embed" data-path="ncrypt/free-operations-audit"></div>
+      <script src="https://asset-tidycal.b-cdn.net/js/embed.js" async></script>
+      <p id="booking-fallback" class="booking-fallback" hidden>The booking calendar did not load. Email <a href="mailto:hello@ncrypt.nz?subject=Free%20Project%20Scoping%20Call">hello@ncrypt.nz</a> and we will arrange a time.</p>
+      <noscript><p class="booking-fallback">Enable JavaScript to use the booking calendar, or email <a href="mailto:hello@ncrypt.nz?subject=Free%20Project%20Scoping%20Call">hello@ncrypt.nz</a>.</p></noscript>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">nCrypt</div>
+      <ul class="footer-links">
+        <li><a href="https://creatorops.nz/">CreatorOps</a></li>
+        <li><a href="/policyproof/">PolicyProof</a></li>
+        <li><a href="/crossborder/">CrossBorder</a></li>
+        <li><a href="/lithotraq/">Lithotraq</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/labs/">Labs</a></li>
+        <li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+        <li><a href="https://github.com/Abpor/" target="_blank">GitHub</a></li>
+        <li><a href="https://www.youtube.com/@ncryptnz" target="_blank">YouTube</a></li>
+      </ul>
+      <p class="footer-copy">&copy; 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js"></script>
+</body>
+</html>
