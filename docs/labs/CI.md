@@ -33,6 +33,13 @@ Two workflows implement the gates:
 | — | `BASE_BRANCH_UNSUPPORTED` | The PR does not target `main`. |
 | — | `STALE_EVENT` / `PR_NOT_OPEN` / `INPUT_INVALID` | The run replays an old event, the PR is closed, or required data could not be trusted. A newer run (or a fresh run after fixing the input) decides. Do not “re-run” to get green. |
 | — | `GATE_FILES_CHANGED` (warning) | A developer PR changes gate code/config: the maintainer must review it deliberately. |
+| — | `WORKFLOW_CHANGED` (warning) | A developer PR adds, modifies or deletes a file under `.github/workflows/`. Review it deliberately: branch rulesets match required checks by job name. |
+| — | `WORKFLOW_NOT_REVIEWED` | A developer PR adds or modifies a workflow other than `labs-policy.yml` / `labs-checks.yml`. Add it to the trusted list in `scripts/labs-ci-check.mjs` in a prior, separately reviewed PR. |
+| — | `WORKFLOW_GATE_REMOVED` | A PR deletes (or renames away) `labs-policy.yml` or `labs-checks.yml`. |
+| — | `WORKFLOW_OBFUSCATED_NAME` | A changed reviewed workflow uses escapes, line-ending backslashes, quoted keys, anchors or flow mappings that could spell a job name indirectly. Keep plain block YAML. |
+| — | `WORKFLOW_CHECK_NAME_COLLISION` / `WORKFLOW_DYNAMIC_JOB_NAME` | A changed reviewed workflow mentions the other reviewed workflow's check name, or builds a job name from an expression, so it could satisfy a required check it does not own. |
+| — | `WORKFLOW_UNREADABLE` | A changed reviewed workflow could not be read (missing, null, over 200 kB), so fail closed. |
+| R2 | `CMS_UNRELATED_CHANGE` on a workflow path | CMS PRs may never add, modify or delete anything under `.github/workflows/`. |
 
 Every finding is emitted as JSON plus a sanitised GitHub annotation. Any error exits 1.
 

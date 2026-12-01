@@ -35,6 +35,35 @@ const GATE_FILES = new Set([
   // Media-safety gate, its pre-upload helper and the hash-pinned dependency it runs in labs-checks.
   'scripts/labs-media-check.mjs', 'scripts/labs-prepare-image.py', 'scripts/requirements-labs-media.txt',
 ]);
+// Workflow protection. Branch rulesets match required checks by NAME, so no pull request may introduce
+// another workflow, or edit a reviewed one so that it emits a check called like another reviewed job.
+// The list lives in trusted base-branch code: adding a workflow takes a separate, deliberate PR to this file.
+const WORKFLOW_DIR = /^\.github\/workflows\//i;
+const REVIEWED_WORKFLOWS = new Map([['.github/workflows/labs-policy.yml', 'labs-policy'], ['.github/workflows/labs-checks.yml', 'labs-checks']]);
+const MAX_WORKFLOW_BYTES = 200000;
+const codeLines = (text) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+
+function workflowFindings(changes, source) {
+  const findings = [];
+  for (const change of changes) {
+    if (!WORKFLOW_DIR.test(change.path)) continue;
+    findings.push(finding('WORKFLOW_CHANGED', 'warn', 'WORKFLOW CHANGE: this pull request adds, modifies or deletes a GitHub Actions workflow. Review it deliberately; required checks are matched by job name.', change.path));
+    const reviewed = REVIEWED_WORKFLOWS.has(change.path);
+    if (change.status === 'D') { if (reviewed) findings.push(err('WORKFLOW_GATE_REMOVED', 'A reviewed publication-gate workflow may not be deleted by a pull request.', change.path)); continue; }
+    if (!reviewed) { findings.push(err('WORKFLOW_NOT_REVIEWED', 'Only the two reviewed workflows (labs-policy.yml, labs-checks.yml) may be changed; a new or other workflow needs a prior change to the trusted list in scripts/labs-ci-check.mjs.', change.path)); continue; }
+    const text = source.workflowText?.(change.path);
+    if (typeof text !== 'string' || text.length > MAX_WORKFLOW_BYTES) { findings.push(err('WORKFLOW_UNREADABLE', 'The changed workflow could not be read within limits, so its job names cannot be verified.', change.path)); continue; }
+    const code = codeLines(text);
+    // Whitespace, quotes and backslashes are stripped first so a name split across lines cannot hide.
+    const collapsed = code.replace(/[\s\\"']/g, '').toLowerCase();
+    for (const [file, name] of REVIEWED_WORKFLOWS) if (file !== change.path && collapsed.includes(name)) findings.push(err('WORKFLOW_CHECK_NAME_COLLISION', `This workflow mentions "${name}", which belongs to ${file}; a second source of that check name could satisfy a required check.`, change.path));
+    if (/^\s*name:.*\$\{\{/m.test(code)) findings.push(err('WORKFLOW_DYNAMIC_JOB_NAME', 'Names must be literal; an expression could construct another job\'s check name.', change.path));
+    // The reviewed workflows use plain block YAML. Constructs that can spell a name indirectly are refused (fail closed).
+    if (/\\[ux]/.test(code) || /\\[ \t]*$/m.test(code) ||/^\s*["'][^"']*["']\s*:/m.test(code) || /:\s+[&*][\w-]+/.test(code) || /^\s*jobs:\s*[{[]/m.test(code) || /^\s+[\w-]+:\s*\{/m.test(code)) findings.push(err('WORKFLOW_OBFUSCATED_NAME', 'The workflow uses escapes, quoted keys, anchors or flow mappings that could hide a job name; keep it plain block YAML.', change.path));
+  }
+  return findings;
+}
+
 const MIN_LEAK_LENGTH = 12;
 export const DEFAULT_BASE_REF = 'main';
 export const DEFAULT_LABEL_PREFIX = 'sveltia-cms';
@@ -97,6 +126,7 @@ export class GitSource {
     try { text = git(this.repo, ['show', `${this.sha(side)}:${name}`]); } catch { text = null; }
     return parseArticle(text, name);
   }
+  workflowText(name) { try { return git(this.repo, ['show', `${this.headSha}:${name}`]); } catch { return null; } }
   articlePaths() {
     const names = new Set();
     for (const sha of [this.baseSha, this.headSha]) {
@@ -109,6 +139,7 @@ export class GitSource {
 export class SnapshotSource {
   constructor(snapshot) { this.snapshot = snapshot; }
   changes() { return this.snapshot.changes; }
+  workflowText(name) { const map = this.snapshot.workflows; return map && Object.hasOwn(map, name) ? map[name] : null; }
   article(side, name) { return parseArticle(Object.hasOwn(this.snapshot.articles[side], name) ? this.snapshot.articles[side][name] : null, name); }
   articlePaths() { return [...new Set([...Object.keys(this.snapshot.articles.base), ...Object.keys(this.snapshot.articles.head)])].filter((name) => ARTICLE.test(name)); }
 }
@@ -123,6 +154,10 @@ export function validateSnapshot(snapshot) {
   if (!Array.isArray(pr.labels) || pr.labels.some((name) => typeof name !== 'string')) bad('pr.labels');
   if (!Array.isArray(snapshot.changes)) bad('changes');
   for (const change of snapshot.changes) if (!change || typeof change.path !== 'string' || !['A', 'M', 'D'].includes(change.status) || typeof change.type !== 'string') bad('change entry');
+  if (snapshot.workflows !== undefined) {
+    if (!snapshot.workflows || typeof snapshot.workflows !== 'object' || Array.isArray(snapshot.workflows)) bad('workflows');
+    for (const [name, text] of Object.entries(snapshot.workflows)) if (!WORKFLOW_DIR.test(name) || (text !== null && typeof text !== 'string')) bad('workflows entry');
+  }
   for (const side of ['base', 'head']) {
     const articles = snapshot.articles?.[side];
     if (!articles || typeof articles !== 'object' || Array.isArray(articles)) bad(`articles.${side}`);
@@ -202,12 +237,13 @@ export function evaluatePolicy({ pr, source, labelPrefix = DEFAULT_LABEL_PREFIX,
       const mediaAllowed = mediaName && mediaName === path.basename(mediaName) && IMAGE_EXTENSIONS.has(path.extname(mediaName).toLowerCase());
       if (articleAllowed) count += 1;
       if (!safePath(change.path) || (!articleAllowed && !mediaAllowed) || change.type !== 'file' || (articleAllowed && change.status === 'D')) {
-        findings.push(err('CMS_UNRELATED_CHANGE', `CMS pull requests may change only content/labs/${cmsSlug}.md and direct image files for that article.`, change.path));
+        findings.push(err('CMS_UNRELATED_CHANGE', WORKFLOW_DIR.test(change.path) ? 'CMS pull requests may never add, modify or delete files under .github/workflows/.' : `CMS pull requests may change only content/labs/${cmsSlug}.md and direct image files for that article.`, change.path));
       }
     }
     if (count !== 1) findings.push(err('CMS_UNRELATED_CHANGE', 'A CMS pull request must change exactly one article file.', `content/labs/${cmsSlug}.md`));
   } else {
     for (const change of changes) if (GATE_FILES.has(change.path)) findings.push(finding('GATE_FILES_CHANGED', 'warn', 'This pull request changes publication-gate code or configuration; a maintainer must review it deliberately.', change.path));
+    findings.push(...workflowFindings(changes, source));
   }
 
   const states = new Map();

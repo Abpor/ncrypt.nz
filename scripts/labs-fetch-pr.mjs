@@ -16,6 +16,7 @@ const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const ARTICLE = /^content\/labs\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const MAX_FILE_PAGES = 30; // GitHub lists at most 3000 files of a PR
 const MAX_ARTICLES = 200;
+const MAX_WORKFLOWS = 20; // beyond this the policy cannot read a changed reviewed workflow and fails closed
 
 class ApiError extends Error {}
 
@@ -105,12 +106,17 @@ export async function fetchSnapshot({ client, repo, number }) {
     const info = await client.request(`/repos/${repoPath(headRepo)}/contents/${change.path.split('/').map(encodeURIComponent).join('/')}?ref=${meta.head.sha}`);
     change.type = info && !Array.isArray(info) && typeof info.type === 'string' ? info.type : 'other';
   }
+  // Changed workflow files are read as DATA only (never executed) so the trusted policy can reject job-name collisions.
+  const workflows = {};
+  for (const change of changes.filter((item) => item.status !== 'D' && /^\.github\/workflows\//i.test(item.path)).slice(0, MAX_WORKFLOWS)) {
+    workflows[change.path] = await client.request(`/repos/${repoPath(headRepo)}/contents/${change.path.split('/').map(encodeURIComponent).join('/')}?ref=${meta.head.sha}`, { raw: true });
+  }
   const baseNames = await listArticles(client, meta.base.repo.full_name, mergeBase);
   const headNames = await listArticles(client, headRepo, meta.head.sha);
   return {
     schema: 1, mergeBase,
     pr: { number: meta.number, state: meta.state, draft: meta.draft, labels: meta.labels.map((label) => label.name), headSha: meta.head.sha, headRef: meta.head.ref, baseRef: meta.base.ref, headRepo, baseRepo: meta.base.repo.full_name },
-    changes,
+    changes, workflows,
     articles: { base: await readArticles(client, meta.base.repo.full_name, mergeBase, baseNames), head: await readArticles(client, headRepo, meta.head.sha, headNames) },
   };
 }
