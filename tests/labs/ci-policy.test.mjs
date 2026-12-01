@@ -1,6 +1,7 @@
 import './_env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,7 @@ await mkdir(SCRATCH, { recursive: true });
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
 const BASE_SHA = 'a'.repeat(40); const HEAD_SHA = 'b'.repeat(40);
+const realWorkflow = (name) => readFileSync(path.join(ROOT, '.github/workflows', name), 'utf8');
 
 function art(slug, status = 'draft', { title = `Article ${slug}`, body = 'Text.', cover } = {}) {
   return `---\ntitle: ${title}\nslug: ${slug}\ndescription: Distinct description for ${slug} policy tests.\ndate: 2026-01-01\nauthor: Test Author\ncategory: Security\ntags: [ci-test]\nstatus: ${status}\n${cover ? `cover_image: ${cover}\ncover_alt: Alt text\n` : ''}---\n\n${body}\n`;
@@ -64,13 +66,64 @@ test('trusted policy: CMS PR scope, workflow self-modification, branch names and
     });
   }
   await t.test('self-modifying PR cannot publish: the CMS branch fails the path guard, a developer branch fails the publication gate', () => {
-    const state = snapshot({ base: { x: art('x') }, head: { x: art('x', 'published') }, labels: ['pending_publish'] }); state.changes.push({ path: '.github/workflows/labs-policy.yml', status: 'M', type: 'file' });
+    const state = snapshot({ base: { x: art('x') }, head: { x: art('x', 'published') }, labels: ['pending_publish'] }); state.changes.push({ path: '.github/workflows/labs-policy.yml', status: 'M', type: 'file' }); state.workflows = { '.github/workflows/labs-policy.yml': realWorkflow('labs-policy.yml') };
     expectCodes(checkSnapshot({ snapshot: state }), ['CMS_UNRELATED_CHANGE']);
     state.pr.headRef = 'feature/x'; expectCodes(checkSnapshot({ snapshot: state }), ['PUBLICATION_NOT_AUTHORISED']);
   });
   await t.test('developer PR touching gate files passes with a warning, never silently', () => {
-    const state = snapshot({ branch: 'feature/gate', changes: [{ path: '.github/workflows/labs-policy.yml', status: 'M', type: 'file' }] });
+    const state = snapshot({ branch: 'feature/gate', changes: [{ path: '.github/workflows/labs-policy.yml', status: 'M', type: 'file' }] }); state.workflows = { '.github/workflows/labs-policy.yml': realWorkflow('labs-policy.yml') };
     const result = checkSnapshot({ snapshot: state }); expectCodes(result, []); assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED' && item.level === 'warn'));
+    assert(result.findings.some((item) => item.code === 'WORKFLOW_CHANGED' && item.level === 'warn' && /WORKFLOW CHANGE/.test(item.message)));
+  });
+  // D2B.2: workflow creation, modification, deletion and renames. Required checks match job NAMES, so a PR
+  // must not be able to add a workflow (or edit a reviewed one) that emits another job's check name.
+  const WF = '.github/workflows/';
+  for (const [label, change] of [['creation', { path: `${WF}evil.yml`, status: 'A' }], ['modification of a reviewed workflow', { path: `${WF}labs-checks.yml`, status: 'M' }], ['deletion of a reviewed workflow', { path: `${WF}labs-policy.yml`, status: 'D' }], ['deletion of another workflow', { path: `${WF}other.yml`, status: 'D' }], ['rename (D + A)', { path: `${WF}renamed.yml`, status: 'A' }], ['mixed-case directory', { path: '.GitHub/Workflows/evil.yml', status: 'A' }]]) {
+    await t.test(`CMS PR with workflow ${label} is rejected with the workflow message`, () => {
+      const state = snapshot({ head: draftHead }); state.changes.push({ ...change, type: 'file' });
+      const result = checkSnapshot({ snapshot: state }); expectCodes(result, ['CMS_UNRELATED_CHANGE']);
+      assert(result.findings.some((item) => item.path === change.path && /never add, modify or delete files under \.github\/workflows/.test(item.message)));
+    });
+  }
+  await t.test('developer PR: new or other workflow is an error even with benign content', () => {
+    for (const status of ['A', 'M']) {
+      const state = snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}new.yml`, status, type: 'file' }] }); state.workflows = { [`${WF}new.yml`]: 'name: harmless\non: pull_request\njobs:\n  build:\n    runs-on: ubuntu-24.04\n    steps: []\n' };
+      const result = checkSnapshot({ snapshot: state }); expectCodes(result, ['WORKFLOW_NOT_REVIEWED']);
+      assert(result.findings.some((item) => item.code === 'WORKFLOW_CHANGED' && item.level === 'warn'));
+    }
+  });
+  await t.test('developer PR: renaming a reviewed workflow away is an error (D + A)', () => {
+    const state = snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}labs-policy.yml`, status: 'D', type: 'file' }, { path: `${WF}policy.yml`, status: 'A', type: 'file' }] }); state.workflows = { [`${WF}policy.yml`]: realWorkflow('labs-policy.yml') };
+    expectCodes(checkSnapshot({ snapshot: state }), ['WORKFLOW_GATE_REMOVED', 'WORKFLOW_NOT_REVIEWED']);
+  });
+  await t.test('developer PR: deleting a reviewed workflow is an error; deleting another is only a warning', () => {
+    expectCodes(checkSnapshot({ snapshot: snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}labs-checks.yml`, status: 'D', type: 'file' }] }) }), ['WORKFLOW_GATE_REMOVED']);
+    const other = checkSnapshot({ snapshot: snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}other.yml`, status: 'D', type: 'file' }] }) });
+    expectCodes(other, []); assert(other.findings.some((item) => item.code === 'WORKFLOW_CHANGED'));
+  });
+  await t.test('developer PR: editing a reviewed workflow to emit another reviewed check name is rejected', () => {
+    const spoof = (file, extra) => { const state = snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}${file}`, status: 'M', type: 'file' }] }); state.workflows = { [`${WF}${file}`]: `${realWorkflow(file)}${extra}` }; return checkSnapshot({ snapshot: state }); };
+    expectCodes(spoof('labs-checks.yml', '  labs-policy:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: "true"\n'), ['WORKFLOW_CHECK_NAME_COLLISION']);
+    expectCodes(spoof('labs-checks.yml', '  other:\n    name: LABS-Policy\n    runs-on: ubuntu-24.04\n'), ['WORKFLOW_CHECK_NAME_COLLISION']);
+    expectCodes(spoof('labs-policy.yml', '  labs-checks:\n    runs-on: ubuntu-24.04\n'), ['WORKFLOW_CHECK_NAME_COLLISION']);
+    expectCodes(spoof('labs-checks.yml', "  other:\n    name: ${{ format('labs-{0}', 'policy') }}\n"), ['WORKFLOW_DYNAMIC_JOB_NAME']);
+    // a comment may mention the other workflow (the real files do) without tripping the guard
+    expectCodes(spoof('labs-checks.yml', '# see labs-policy.yml\n'), []);
+  });
+  await t.test('developer PR: unreadable or oversized changed reviewed workflow fails closed', () => {
+    const base = { branch: 'feature/wf', changes: [{ path: `${WF}labs-checks.yml`, status: 'M', type: 'file' }] };
+    expectCodes(checkSnapshot({ snapshot: snapshot(base) }), ['WORKFLOW_UNREADABLE']);
+    const nul = snapshot(base); nul.workflows = { [`${WF}labs-checks.yml`]: null }; expectCodes(checkSnapshot({ snapshot: nul }), ['WORKFLOW_UNREADABLE']);
+    const big = snapshot(base); big.workflows = { [`${WF}labs-checks.yml`]: 'x'.repeat(200001) }; expectCodes(checkSnapshot({ snapshot: big }), ['WORKFLOW_UNREADABLE']);
+  });
+  await t.test('the real reviewed workflows pass their own collision guard', () => {
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) {
+      const state = snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}${file}`, status: 'M', type: 'file' }] }); state.workflows = { [`${WF}${file}`]: realWorkflow(file) };
+      expectCodes(checkSnapshot({ snapshot: state }), []);
+    }
+  });
+  await t.test('snapshot validation rejects malformed workflows maps', () => {
+    for (const workflows of [[], 'x', { 'scripts/x.yml': 'a' }, { [`${WF}a.yml`]: 5 }]) { const state = snapshot({ head: draftHead }); state.workflows = workflows; assert.throws(() => validateSnapshot(state), /invalid PR snapshot/); }
   });
   for (const gate of ['scripts/labs-media-check.mjs', 'scripts/labs-prepare-image.py', 'scripts/requirements-labs-media.txt']) {
     await t.test(`media gate file ${gate}: developer PR warns, CMS PR is rejected`, () => {

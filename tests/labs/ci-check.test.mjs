@@ -102,7 +102,27 @@ test('CMS scope guard rejects slug mismatch and unrelated changes', async (t) =>
   });
 });
 
-test('published edits, unpublishing and deletion are gated', async (t) => {
+test('git-source workflow protection (the unprivileged labs-checks "pr" path)', async (t) => {
+  const put = (name, text) => async (repo) => { await mkdir(path.join(repo, '.github/workflows'), { recursive: true }); await writeFile(path.join(repo, '.github/workflows', name), text); };
+  await t.test('developer branch adding a third workflow is rejected', async () => {
+    const { result } = await scenario({ branch: 'feature/wf', edit: put('evil.yml', 'name: evil\non: pull_request\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps: []\n') });
+    expectCodes(result, ['WORKFLOW_NOT_REVIEWED']); assert(result.findings.some((item) => item.code === 'WORKFLOW_CHANGED' && item.level === 'warn'));
+  });
+  await t.test('developer branch giving labs-checks.yml a labs-policy job is rejected (content read from the PR head commit)', async () => {
+    const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', 'name: labs-checks\njobs:\n  labs-policy:\n    runs-on: ubuntu-24.04\n    steps: []\n') });
+    expectCodes(result, ['WORKFLOW_CHECK_NAME_COLLISION']);
+  });
+  await t.test('developer branch changing a reviewed workflow benignly passes with a prominent warning', async () => {
+    const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', 'name: labs-checks\njobs:\n  labs-checks:\n    runs-on: ubuntu-24.04\n    steps: []\n') });
+    expectCodes(result, []); assert(result.findings.some((item) => item.code === 'WORKFLOW_CHANGED')); assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED'));
+  });
+  await t.test('CMS branch adding any workflow is rejected', async () => {
+    const { result } = await scenario({ edit: async (repo) => { await writeFile(path.join(repo, 'content/labs/x.md'), article('x')); await put('labs-policy.yml', 'name: labs-policy\n')(repo); } });
+    expectCodes(result, ['CMS_UNRELATED_CHANGE']);
+  });
+});
+
+test('published edits, unpublishing and deletion are gated',async (t) => {
   for (const [name, labels, expected] of [['edit without Ready', [], ['PUBLICATION_NOT_AUTHORISED']], ['edit with Ready', ['pending_publish'], []]]) await t.test(name, async () => {
     const { result } = await scenario({ initial: { x: 'published' }, labels, edit: (repo) => writeFile(path.join(repo, 'content/labs/x.md'), article('x', 'published', { title: 'Corrected title' })) }); expectCodes(result, expected);
   });

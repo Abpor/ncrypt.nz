@@ -119,7 +119,23 @@ test('untrusted API responses fail closed', async (t) => {
   await t.test('no token', () => assert.throws(() => createClient({ token: '' }), /GITHUB_TOKEN/));
 });
 
-test('meta-only mode returns just the live PR state', async () => {
+test('changed workflow files are read as data (never deleted ones) and a name-collision PR is rejected end to end', async () => {
+  const WF = '.github/workflows/';
+  const spoof = 'name: labs-checks\non: pull_request\njobs:\n  labs-policy:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: "true"\n';
+  const table = routes({
+    '/repos/o/r/pulls/5/files?per_page=100&page=1': [{ filename: `${WF}labs-checks.yml`, status: 'modified' }, { filename: `${WF}new.yml`, status: 'added' }, { filename: `${WF}labs-policy.yml`, status: 'removed' }],
+    [`/repos/o/r/contents/${WF}labs-checks.yml?ref=${HEAD}`]: spoof,
+    [`/repos/o/r/contents/${WF}new.yml?ref=${HEAD}`]: 'name: new\n',
+  });
+  table['/repos/o/r/pulls/5'] = prPayload({ head: { sha: HEAD, ref: 'feature/wf', repo: { full_name: 'o/r' } }, labels: [] });
+  const snapshot = await fetchSnapshot({ client: clientFor(table).client, repo: 'o/r', number: 5 });
+  assert.deepEqual(Object.keys(snapshot.workflows).sort(), [`${WF}labs-checks.yml`, `${WF}new.yml`]);
+  assert.equal(snapshot.workflows[`${WF}labs-checks.yml`], spoof);
+  const errors = new Set(checkSnapshot({ snapshot }).findings.filter((item) => item.level === 'error').map((item) => item.code));
+  assert.deepEqual([...errors].sort(), ['WORKFLOW_CHECK_NAME_COLLISION', 'WORKFLOW_GATE_REMOVED', 'WORKFLOW_NOT_REVIEWED']);
+});
+
+test('meta-only mode returns just the live PR state',async () => {
   const meta = await fetchPullMeta(clientFor(routes()).client, 'o/r', 5);
   assert.deepEqual(Object.keys(meta).sort(), ['base', 'draft', 'head', 'labels', 'number', 'state']); assert.deepEqual(meta.labels, [{ name: 'sveltia-cms/pending_publish' }]);
 });
