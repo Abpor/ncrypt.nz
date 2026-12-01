@@ -1,12 +1,12 @@
 import './_env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyLivePr, checkArtifact, checkSnapshot, isForbiddenArtifactFile, validateSnapshot } from '../../scripts/labs-ci-check.mjs';
 import { mediaRefKeys, normaliseMediaRef } from '../../scripts/build-labs.mjs';
+import { runNodeCli } from './_child-process.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-ci-policy');
@@ -186,7 +186,7 @@ test('artifact guard: .env matching and draft-text leak thresholds', async (t) =
 });
 
 test('policy CLI: exit status, annotations and fail-closed input handling', async (t) => {
-  const cli = (args) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/labs-ci-check.mjs'), ...args], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
+  const cli = (args) => runNodeCli(path.join(ROOT, 'scripts/labs-ci-check.mjs'), args, { env: { PATH: process.env.PATH } });
   const write = async (data) => { const file = path.join(await mkdtemp(path.join(SCRATCH, 'cli-')), 'snapshot.json'); await writeFile(file, typeof data === 'string' ? data : JSON.stringify(data)); return file; };
   await t.test('authorised publication passes', async () => {
     const file = await write(snapshot({ base: { x: art('x') }, head: { x: art('x', 'published') }, labels: ['pending_publish'] }));

@@ -1,6 +1,6 @@
 # Proposal: sanitise Labs images before they reach a public Git repository
 
-Status: PROPOSAL, not implemented. Prompted by the D2A rehearsal: an uploaded phone photo (several MB, location EXIF metadata, spaces and a comma in the file name) was committed through Sveltia to a public branch. The Labs builder accepts such a file as-is and would publish the original bytes.
+Status: partly implemented in M2 (helper and CI gate, limits 2560 px / 2 MB; see `MEDIA.md`). Publish-time re-encoding is not implemented. Prompted by the D2A rehearsal: an uploaded phone photo (several MB, location EXIF metadata, spaces and a comma in the file name) was committed through Sveltia to a public branch. The Labs builder accepts such a file as-is and would publish the original bytes.
 
 ## Key constraint
 

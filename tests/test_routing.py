@@ -213,11 +213,23 @@ class PublicBuildTests(unittest.TestCase):
             "{http://www.sitemaps.org/schemas/sitemap/0.9}url/"
             "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
         )
-        # 8 site pages + /labs/ + one published Labs article
-        self.assertEqual(len(locations), 10)
+        paths = [urllib.parse.urlsplit(location.text).path for location in locations]
+        self.assertEqual(len(paths), len(set(paths)), "sitemap routes must be unique")
+        self.assertIn("/labs/", paths)
 
-        for location in locations:
-            path = urllib.parse.urlsplit(location.text).path
+        generated_articles = {
+            "/labs/%s/" % child.name
+            for child in (self.public_root / "labs").iterdir()
+            if child.is_dir()
+            and child.name not in {"admin", "assets", "media"}
+            and (child / "index.html").is_file()
+        }
+        sitemap_articles = {
+            path for path in paths if path.startswith("/labs/") and path != "/labs/"
+        }
+        self.assertEqual(sitemap_articles, generated_articles)
+
+        for path in paths:
             with self.subTest(path=path):
                 if path in DEPLOY_MERGED_ROUTES:
                     continue

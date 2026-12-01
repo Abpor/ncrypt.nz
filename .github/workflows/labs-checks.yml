@@ -45,6 +45,8 @@ jobs:
           node-version: 24
       - name: Test Labs
         run: node --test tests/labs/index.js
+      - name: Check media (no metadata, size, dimensions, names)
+        run: node scripts/labs-media-check.mjs content/labs/media
       - name: Build public artifact
         run: sh scripts/build-public.sh
       - name: Test routing

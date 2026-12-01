@@ -2,10 +2,13 @@ import './_env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// M2: restored from the pre-M2 suite minus the byte-identical build against legacy
+// commit a789603 (unreachable in this clean-history repo). The remaining checks
+// guard the trusted policy scripts' import closure and stand-alone operation.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PR0_FILES = Object.freeze([
   '.github/workflows/labs-policy.yml',
@@ -18,7 +21,6 @@ const SCRATCH = await mkdtemp(path.join(ROOT, 'tests/.tmp-inert-'));
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
 const cleanEnv = { PATH: process.env.PATH, LANG: 'C', LC_ALL: 'C' };
-const gitEnv = { ...cleanEnv, ...(process.env.HOME === undefined ? {} : { HOME: process.env.HOME }) };
 const run = (command, args, options = {}) => spawnSync(command, args, { encoding: 'utf8', env: cleanEnv, maxBuffer: 64 * 1024 * 1024, ...options });
 
 async function copyBootstrap(destination) {
@@ -27,16 +29,6 @@ async function copyBootstrap(destination) {
     await mkdir(path.dirname(target), { recursive: true });
     await copyFile(path.join(ROOT, name), target);
   }
-}
-
-async function fileTree(root, relative = '') {
-  const files = [];
-  for (const entry of await readdir(path.join(root, relative), { withFileTypes: true })) {
-    const name = path.posix.join(relative, entry.name);
-    if (entry.isDirectory()) files.push(...await fileTree(root, name));
-    else files.push(name);
-  }
-  return files.sort();
 }
 
 function minimalSnapshot() {
@@ -89,39 +81,4 @@ test('the five-file minimal tree runs policy and rejects invalid fetch arguments
   const fetch = run(process.execPath, [path.join(minimal, 'scripts/labs-fetch-pr.mjs')], { cwd: minimal });
   assert.equal(fetch.status, 1, `${fetch.stdout}\n${fetch.stderr}`);
   assert.match(fetch.stderr, /--repo must be owner\/name/);
-});
-
-test('a789603 builds byte-identically with the five bootstrap files', async (t) => {
-  const reachable = run('git', ['cat-file', '-e', 'a789603^{commit}'], { cwd: ROOT, env: gitEnv });
-  if (reachable.status !== 0) {
-    const stderr = reachable.stderr.trim();
-    if (/not a valid object name|bad object|unknown revision/i.test(stderr)) {
-      t.skip(`a789603 is not reachable in this checkout: ${stderr || 'git cat-file failed'}`);
-      return;
-    }
-    assert.equal(reachable.status, 0, stderr || 'git cat-file failed');
-  }
-
-  const archive = spawnSync('git', ['archive', '--format=tar', 'a789603'], { cwd: ROOT, env: gitEnv, maxBuffer: 64 * 1024 * 1024 });
-  assert.equal(archive.status, 0, archive.stderr?.toString());
-  const base = path.join(SCRATCH, 'base');
-  const withBootstrap = path.join(SCRATCH, 'with-bootstrap');
-  await mkdir(base); await mkdir(withBootstrap);
-  for (const destination of [base, withBootstrap]) {
-    const extract = spawnSync('tar', ['-xf', '-', '-C', destination], { input: archive.stdout, env: cleanEnv, maxBuffer: 64 * 1024 * 1024 });
-    assert.equal(extract.status, 0, extract.stderr?.toString());
-  }
-  await copyBootstrap(withBootstrap);
-
-  for (const directory of [base, withBootstrap]) {
-    const build = run('sh', ['scripts/build-public.sh'], { cwd: directory });
-    assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
-  }
-  const baseFiles = await fileTree(path.join(base, 'public'));
-  const bootstrapFiles = await fileTree(path.join(withBootstrap, 'public'));
-  assert.equal(baseFiles.length, 18);
-  assert.deepEqual(bootstrapFiles, baseFiles);
-  for (const name of baseFiles) {
-    assert.deepEqual(await readFile(path.join(withBootstrap, 'public', name)), await readFile(path.join(base, 'public', name)), name);
-  }
 });

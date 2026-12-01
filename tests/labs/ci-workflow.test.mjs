@@ -49,7 +49,7 @@ test('labs-checks: unprivileged pull_request workflow with explicit CI build rol
   assert.match(yaml, /group: labs-checks-\$\{\{ github\.event\.pull_request\.number \}\}/);
   assert.match(yaml, /fetch-depth: 0/);
   assert.deepEqual([...new Set(expressions(yaml))].sort(), ['github.event.pull_request.number', 'github.token']);
-  const commands = ['node --test tests/labs/index.js', 'sh scripts/build-public.sh', 'python3 -m unittest tests/test_routing.py', 'artifact --public public --content content/labs', 'labs-fetch-pr.mjs --meta-only', 'pr --event "$GITHUB_EVENT_PATH" --live-pr', '--expect-published "$slug"'];
+  const commands = ['node --test tests/labs/index.js', 'node scripts/labs-media-check.mjs content/labs/media', 'sh scripts/build-public.sh', 'python3 -m unittest tests/test_routing.py', 'artifact --public public --content content/labs', 'labs-fetch-pr.mjs --meta-only', 'pr --event "$GITHUB_EVENT_PATH" --live-pr', '--expect-published "$slug"'];
   let offset = -1; for (const command of commands) { const next = yaml.indexOf(command); assert(next > offset, `missing or out of order: ${command}`); offset = next; }
   // The explicit role must be job-wide: tests/test_routing.py rebuilds public/ with the inherited environment,
   // and GITHUB_REF_NAME (=<n>/merge on pull_request runs) alone must never decide the role.

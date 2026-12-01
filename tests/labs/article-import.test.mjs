@@ -1,16 +1,16 @@
 import './_env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLabs, parseFrontMatter } from '../../scripts/build-labs.mjs';
 import { checkArtifact } from '../../scripts/labs-ci-check.mjs';
+import { COMMITTED_ARTICLE_SLUG as SLUG, copyCommittedArticle } from './_article-fixture.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-labs');
-const SLUG = 'sandbox-windows-games-linux';
 await mkdir(SCRATCH, { recursive: true });
 
 function options(contentDir, outDir) {
@@ -42,8 +42,8 @@ function markdownVisibleText(body) {
 }
 
 test('committed published article renders in production with current-source fidelity and metadata', async () => {
-  const root = await mkdtemp(path.join(SCRATCH, 'real-published-')); const out = path.join(root, 'public'); await mkdir(out);
-  const content = path.join(ROOT, 'content/labs'); const articleFile = path.join(content, `${SLUG}.md`); const source = await readFile(articleFile, 'utf8');
+  const root = await mkdtemp(path.join(SCRATCH, 'real-published-')); const content = path.join(root, 'content'); const out = path.join(root, 'public'); await mkdir(out);
+  const { file: articleFile, source } = await copyCommittedArticle(content);
   const parsed = parseFrontMatter(source, articleFile);
   const result = await buildLabs({ ...options(content, out), env: cleanEnv(), expectPublished: [SLUG] });
   assert.equal(result.articles.length, 1); assert.equal(result.articles[0].status, 'published'); assert.equal(result.published.length, 1);
@@ -101,10 +101,8 @@ test('temporary non-published copies stay private in production and explicit in 
   };
   for (const [status, label] of Object.entries(labels)) await t.test(status, async () => {
     const root = await mkdtemp(path.join(SCRATCH, `real-${status}-`)); const content = path.join(root, 'content'); const out = path.join(root, 'public');
-    await cp(path.join(ROOT, 'content/labs'), content, { recursive: true }); await mkdir(out);
+    await copyCommittedArticle(content, { status }); await mkdir(out);
     for (const name of ['index.html', '404.html', 'robots.txt']) await writeFile(path.join(out, name), `${name}\n`);
-    const articleFile = path.join(content, `${SLUG}.md`); const source = await readFile(articleFile, 'utf8');
-    await writeFile(articleFile, source.replace('status: published', `status: ${status}`));
     const result = await buildLabs({ ...options(content, out), env: cleanEnv() });
     assert.equal(result.published.length, 0); assert.equal(result.articles[0].status, status);
     const landing = await readFile(path.join(out, 'labs/index.html'), 'utf8'); const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8'); const feed = await readFile(path.join(out, 'labs/feed.xml'), 'utf8');
@@ -126,6 +124,59 @@ test('temporary non-published copies stay private in production and explicit in 
     assert.match(previewArticle, /PREVIEW – not published/); assert.match(previewArticle, /<meta name="robots" content="noindex">/);
     assert(previewArticle.includes(label), `${status}: missing status label`); assert.doesNotMatch(previewArticle, />Published(?:\s|<)/);
   });
+});
+
+async function outputFiles(root, relative = '') {
+  const result = [];
+  for (const name of (await readdir(path.join(root, relative))).sort()) {
+    const item = path.join(root, relative, name); const info = await stat(item); const next = path.join(relative, name);
+    if (info.isDirectory()) result.push(...await outputFiles(root, next)); else result.push(next.replaceAll(path.sep, '/'));
+  }
+  return result;
+}
+
+function cmsArticle({ slug, title, status, cover = '' }) {
+  return `---\ntitle: ${title}\nslug: ${slug}\ndescription: Distinct private description for ${slug}.\ndate: 2026-12-03\nauthor: nCrypt Labs\ncategory: Security\ntags: [CMS]\nstatus: ${status}\n${cover ? `cover_image: ${cover}\ncover_alt: Private CMS cover\n` : ''}---\n\nPrivate CMS body for ${slug}.\n\n## One\n\nText.\n\n## Two\n\nText.\n\n## Three\n\nText.\n`;
+}
+
+test('CMS draft and review siblings stay absent from the complete production artifact', async () => {
+  const root = await mkdtemp(path.join(SCRATCH, 'cms-tree-')); const content = path.join(root, 'content'); const out = path.join(root, 'public');
+  await copyCommittedArticle(content); await mkdir(out);
+  for (const name of ['index.html', '404.html', 'robots.txt']) await writeFile(path.join(out, name), `${name}\n`);
+
+  const draft = { slug: 'cms-private-draft', title: 'CMS Private Draft Sentinel', media: 'cms-private-cover.png' };
+  const review = { slug: 'cms-private-review', title: 'CMS Private Review Sentinel' };
+  await writeFile(path.join(content, `${draft.slug}.md`), cmsArticle({ ...draft, status: 'draft', cover: `/labs/media/${draft.media}` }));
+  await writeFile(path.join(content, `${review.slug}.md`), cmsArticle({ ...review, status: 'review' }));
+  // A valid 1x1 PNG exercises the CMS upload path without adding a repository fixture.
+  await writeFile(path.join(content, 'media', draft.media), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
+
+  const result = await buildLabs({ ...options(content, out), env: cleanEnv(), expectPublished: [SLUG] });
+  assert.deepEqual(result.published.map((article) => article.slug), [SLUG]);
+  assert.deepEqual(result.articles.map((article) => article.slug).sort(), [draft.slug, review.slug, SLUG].sort());
+  assert.deepEqual(await checkArtifact({ publicDir: out, contentDir: content }), []);
+
+  const files = await outputFiles(out); const text = [];
+  for (const name of files) {
+    const data = await readFile(path.join(out, name));
+    if (!data.subarray(0, 8192).includes(0)) text.push(`${name}\n${data.toString('utf8')}`);
+  }
+  const artifactText = text.join('\n');
+  for (const sentinel of [draft.slug, draft.title, draft.media, review.slug, review.title]) assert(!artifactText.includes(sentinel), sentinel);
+  assert(!files.includes(`labs/media/${draft.media}`));
+  assert(!files.some((name) => name.startsWith(`labs/${draft.slug}/`) || name.startsWith(`labs/${review.slug}/`)));
+
+  const feed = await readFile(path.join(out, 'labs/feed.xml'), 'utf8');
+  const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8');
+  assert.equal((feed.match(/<entry>/g) || []).length, 1); assert.match(feed, new RegExp(`/labs/${SLUG}/`));
+  assert.equal((sitemap.match(/<loc>https:\/\/ncrypt\.nz\/labs\//g) || []).length, 2); assert.match(sitemap, new RegExp(`/labs/${SLUG}/`));
+});
+
+test('an external cover URL on a CMS draft still fails the production build', async () => {
+  const root = await mkdtemp(path.join(SCRATCH, 'cms-external-cover-')); const content = path.join(root, 'content'); const out = path.join(root, 'public');
+  await copyCommittedArticle(content); await mkdir(out);
+  await writeFile(path.join(content, 'cms-external-cover.md'), cmsArticle({ slug: 'cms-external-cover', title: 'CMS External Cover Sentinel', status: 'draft', cover: 'https://example.invalid/cover.png' }));
+  await assert.rejects(buildLabs({ ...options(content, out), env: cleanEnv() }), /must be a file directly under content\/labs\/media/);
 });
 
 test('empty-state page is exercised with an actually empty temporary content directory', async () => {

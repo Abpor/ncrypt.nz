@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLabs } from '../../scripts/build-labs.mjs';
+import { copyCommittedArticle } from './_article-fixture.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-labs');
@@ -77,7 +78,7 @@ test('shared typography tokens and heading safety rules agree across the site an
   const root = await mkdtemp(path.join(SCRATCH, 'typography-'));
   const content = path.join(root, 'content'); const out = path.join(root, 'public');
   try {
-    await cp(path.join(ROOT, 'content/labs'), content, { recursive: true });
+    await copyCommittedArticle(content);
     await cp(path.join(ROOT, 'tests/fixtures/labs/long-form-stress.md'), path.join(content, 'long-form-stress.md'));
     await cp(path.join(ROOT, 'tests/fixtures/labs/published-note.md'), path.join(content, 'published-note.md'));
     await cp(path.join(ROOT, 'tests/fixtures/labs/media/test.svg'), path.join(content, 'media/test.svg'));
