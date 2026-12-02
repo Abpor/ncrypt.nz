@@ -7,7 +7,7 @@ name: labs-checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, ruleset-test/base]
     types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review, converted_to_draft]
 
 permissions:
@@ -71,7 +71,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/labs-fetch-pr.mjs --meta-only --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/pr-live.json"
       - name: Check pull request publication controls
-        run: node scripts/labs-ci-check.mjs pr --event "$GITHUB_EVENT_PATH" --live-pr "$RUNNER_TEMP/pr-live.json" --label-prefix "$LABS_LABEL_PREFIX" --expected-file "$RUNNER_TEMP/labs-expected"
+        run: node scripts/labs-ci-check.mjs pr --event "$GITHUB_EVENT_PATH" --live-pr "$RUNNER_TEMP/pr-live.json" --label-prefix "$LABS_LABEL_PREFIX" --base-ref ruleset-test/base --expected-file "$RUNNER_TEMP/labs-expected"
       - name: Confirm expected publications
         run: |
           while IFS= read -r slug
