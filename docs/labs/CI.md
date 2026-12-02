@@ -36,6 +36,12 @@ Two workflows implement the gates:
 | — | `WORKFLOW_CHANGED` (warning) | A developer PR adds, modifies or deletes a file under `.github/workflows/`. Review it deliberately: branch rulesets match required checks by job name. |
 | — | `WORKFLOW_NOT_REVIEWED` | A developer PR adds or modifies a workflow other than `labs-policy.yml` / `labs-checks.yml`. Add it to the trusted list in `scripts/labs-ci-check.mjs` in a prior, separately reviewed PR. |
 | — | `WORKFLOW_GATE_REMOVED` | A PR deletes (or renames away) `labs-policy.yml` or `labs-checks.yml`. |
+| — | `WORKFLOW_PERMISSIONS` | A changed reviewed workflow lacks the top-level read-only block (`contents: read`, `pull-requests: read`), or grants anything else (any `write`, `read-all`/`write-all`, extra scopes such as `checks`/`statuses`/`id-token`, inline or job-level overrides). |
+| — | `WORKFLOW_SECRETS` | A changed reviewed workflow references `secrets` or a deployment `environment`. |
+| — | `WORKFLOW_TRIGGER` | A changed reviewed workflow has any trigger other than its own (`labs-policy.yml`: `pull_request_target`; `labs-checks.yml`: `pull_request`), or an unreadable `on:` block. |
+| — | `WORKFLOW_PR_CODE_EXECUTION` | `labs-policy.yml` checks out a `ref`/`repository`/`path`, references a PR head, uses another `working-directory`, or runs anything but its two reviewed node commands or two reviewed actions. |
+| — | `WORKFLOW_UNREVIEWED_ACTION` / `WORKFLOW_EXPRESSION` | An action that is not a SHA-pinned `actions/checkout` or `actions/setup-node`, an expression other than `github.event.pull_request.number` / `github.token`, or any expression inside a `run` command. |
+| — | `WORKFLOW_CHECK_FORGERY` | A changed reviewed workflow references the Checks or Statuses API (`check-runs`, `/statuses`, `gh api`, `github-script`). |
 | — | `WORKFLOW_OBFUSCATED_NAME` | A changed reviewed workflow uses escapes, line-ending backslashes, quoted keys, anchors or flow mappings that could spell a job name indirectly. Keep plain block YAML. |
 | — | `WORKFLOW_CHECK_NAME_COLLISION` / `WORKFLOW_DYNAMIC_JOB_NAME` | A changed reviewed workflow mentions the other reviewed workflow's check name, or builds a job name from an expression, so it could satisfy a required check it does not own. |
 | — | `WORKFLOW_UNREADABLE` | A changed reviewed workflow could not be read (missing, null, over 200 kB), so fail closed. |

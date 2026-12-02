@@ -106,7 +106,7 @@ test('trusted policy: CMS PR scope, workflow self-modification, branch names and
     expectCodes(spoof('labs-checks.yml', '  labs-policy:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: "true"\n'), ['WORKFLOW_CHECK_NAME_COLLISION']);
     expectCodes(spoof('labs-checks.yml', '  other:\n    name: LABS-Policy\n    runs-on: ubuntu-24.04\n'), ['WORKFLOW_CHECK_NAME_COLLISION']);
     expectCodes(spoof('labs-policy.yml', '  labs-checks:\n    runs-on: ubuntu-24.04\n'), ['WORKFLOW_CHECK_NAME_COLLISION']);
-    expectCodes(spoof('labs-checks.yml', "  other:\n    name: ${{ format('labs-{0}', 'policy') }}\n"), ['WORKFLOW_DYNAMIC_JOB_NAME']);
+    expectCodes(spoof('labs-checks.yml', "  other:\n    name: ${{ format('labs-{0}', 'policy') }}\n"), ['WORKFLOW_DYNAMIC_JOB_NAME', 'WORKFLOW_EXPRESSION']);
     // a comment may mention the other workflow (the real files do) without tripping the guard
     expectCodes(spoof('labs-checks.yml', '# see labs-policy.yml\n'), []);
     // indirect spellings of the name (YAML double-quoted line folding, escapes, quoted keys, anchors, flow style)
@@ -115,7 +115,81 @@ test('trusted policy: CMS PR scope, workflow self-modification, branch names and
     expectCodes(spoof('labs-checks.yml', '  "other":\n    runs-on: ubuntu-24.04\n'), ['WORKFLOW_OBFUSCATED_NAME']);
     expectCodes(spoof('labs-checks.yml', '  other: &anchor\n    runs-on: ubuntu-24.04\n  again: *anchor\n'), ['WORKFLOW_OBFUSCATED_NAME']);
     expectCodes(spoof('labs-checks.yml', '  other: { runs-on: ubuntu-24.04 }\n'), ['WORKFLOW_OBFUSCATED_NAME']);
-    expectCodes(spoof('labs-checks.yml', '        name: ${{ matrix.n }}\n'), ['WORKFLOW_DYNAMIC_JOB_NAME']);
+    expectCodes(spoof('labs-checks.yml', '        name: ${{ matrix.n }}\n'), ['WORKFLOW_DYNAMIC_JOB_NAME', 'WORKFLOW_EXPRESSION']);
+  });
+  // D2B.3A: privilege guard. Every case edits the REAL reviewed workflow text, so the baseline stays accepted.
+  const edit = (file, mutate) => { const state = snapshot({ branch: 'feature/wf', changes: [{ path: `${WF}${file}`, status: 'M', type: 'file' }] }); state.workflows = { [`${WF}${file}`]: mutate(realWorkflow(file)) }; return checkSnapshot({ snapshot: state }); };
+  const must = (file, mutate, expected) => { const result = edit(file, mutate); const found = new Set(result.findings.filter((item) => item.level === 'error').map((item) => item.code)); for (const code of expected) assert(found.has(code), `${file}: expected ${code}, got ${[...found].join(',') || 'nothing'}`); };
+  await t.test('privilege guard: real workflows and benign edits stay accepted', () => {
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) expectCodes(edit(file, (text) => text), []);
+    expectCodes(edit('labs-policy.yml', (text) => text.replace('node-version: 24', 'node-version: 25').replace('timeout-minutes: 5', 'timeout-minutes: 6')), []);
+    expectCodes(edit('labs-checks.yml', (text) => text.replace('timeout-minutes: 10', 'timeout-minutes: 12').replace('node scripts/labs-media-check.mjs content/labs/media', 'node scripts/labs-media-check.mjs content/labs/media\n      - run: node --version')), []);
+  });
+  await t.test('privilege guard: write-capable or broadened token permissions', () => {
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) {
+      must(file, (text) => text.replace('contents: read', 'contents: write'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace('pull-requests: read', 'pull-requests: write'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace('pull-requests: read\n', 'pull-requests: read\n  checks: write\n'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace('pull-requests: read\n', 'pull-requests: read\n  statuses: write\n'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace('pull-requests: read\n', 'pull-requests: read\n  checks: read\n'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => `${text}    permissions:\n      id-token: write\n`, ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace(/^permissions:\n  contents: read\n  pull-requests: read\n/m, 'permissions: write-all\n'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace(/^permissions:\n  contents: read\n  pull-requests: read\n/m, 'permissions: read-all\n'), ['WORKFLOW_PERMISSIONS']);
+      must(file, (text) => text.replace(/^permissions:\n  contents: read\n  pull-requests: read\n/m, ''), ['WORKFLOW_PERMISSIONS']);
+    }
+  });
+  await t.test('privilege guard: secrets and environments', () => {
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) {
+      must(file, (text) => text.replace('env:\n', 'env:\n  TOKEN: ${{ secrets.NPM_TOKEN }}\n'), ['WORKFLOW_SECRETS', 'WORKFLOW_EXPRESSION']);
+      must(file, (text) => `${text}      - uses: ./x\n        secrets: inherit\n`, ['WORKFLOW_SECRETS']);
+      must(file, (text) => text.replace('    runs-on:', '    environment: production\n    runs-on:'), ['WORKFLOW_SECRETS']);
+    }
+  });
+  await t.test('privilege guard: only the reviewed trigger is allowed', () => {
+    must('labs-checks.yml', (text) => text.replace(/^  pull_request:/m, '  pull_request_target:'), ['WORKFLOW_TRIGGER']);
+    must('labs-checks.yml', (text) => text.replace('on:\n', 'on:\n  workflow_run:\n    workflows: [x]\n'), ['WORKFLOW_TRIGGER']);
+    must('labs-checks.yml', (text) => text.replace('on:\n', 'on:\n  schedule:\n    - cron: "0 * * * *"\n'), ['WORKFLOW_TRIGGER']);
+    must('labs-checks.yml', (text) => text.replace('on:\n', 'on:\n  issue_comment:\n'), ['WORKFLOW_TRIGGER']);
+    must('labs-checks.yml', (text) => text.replace('on:\n', 'on:\n  workflow_dispatch:\n'), ['WORKFLOW_TRIGGER']);
+    must('labs-policy.yml', (text) => text.replace(/^  pull_request_target:/m, '  pull_request:'), ['WORKFLOW_TRIGGER']);
+    must('labs-policy.yml', (text) => text.replace('on:\n', 'on:\n  workflow_run:\n    workflows: [x]\n'), ['WORKFLOW_TRIGGER']);
+    must('labs-policy.yml', (text) => text.replace('on:\n', 'on:\n  push:\n'), ['WORKFLOW_TRIGGER']);
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) must(file, (text) => text.replace(/^on:\n(?:  .*\n|\n)+/m, 'on: push\n'), ['WORKFLOW_TRIGGER']);
+  });
+  await t.test('privilege guard: labs-policy never runs or checks out PR-controlled code', () => {
+    const file = 'labs-policy.yml';
+    must(file, (text) => text.replace('          fetch-depth: 1\n', '          fetch-depth: 1\n          ref: ${{ github.event.pull_request.head.sha }}\n'), ['WORKFLOW_PR_CODE_EXECUTION', 'WORKFLOW_EXPRESSION']);
+    must(file, (text) => text.replace('          fetch-depth: 1\n', '          fetch-depth: 1\n          ref: refs/pull/5/merge\n'), ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => text.replace('          fetch-depth: 1\n', '          fetch-depth: 1\n          repository: fork/ncrypt.nz\n'), ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => text.replace('          fetch-depth: 1\n', '          fetch-depth: 1\n          allow-unsafe-pr-checkout: true\n'), ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => `${text}      - name: Build the PR\n        run: npm test\n`, ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => `${text}      - name: Build the PR\n        run: |\n          sh scripts/build-public.sh\n`, ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => text.replace('node scripts/labs-ci-check.mjs policy', 'node tests/labs/evil.mjs policy'), ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => text.replace('--label-prefix "$LABS_LABEL_PREFIX"', '--label-prefix "$LABS_LABEL_PREFIX" ; sh x.sh'), ['WORKFLOW_PR_CODE_EXECUTION']);
+    must(file, (text) => `${text}        working-directory: pr\n`, ['WORKFLOW_PR_CODE_EXECUTION']);
+  });
+  await t.test('privilege guard: actions are SHA-pinned and from the reviewed set', () => {
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) {
+      must(file, (text) => text.replace(/actions\/checkout@[0-9a-f]{40}/, 'actions/checkout@v4'), ['WORKFLOW_UNREVIEWED_ACTION']);
+      must(file, (text) => `${text}      - uses: some-org/some-action@${'a'.repeat(40)}\n`, ['WORKFLOW_UNREVIEWED_ACTION']);
+      must(file, (text) => `${text}      - uses: ./.github/actions/local\n`, ['WORKFLOW_UNREVIEWED_ACTION']);
+    }
+  });
+  await t.test('privilege guard: expressions are limited and never inside run commands', () => {
+    for (const file of ['labs-policy.yml', 'labs-checks.yml']) {
+      must(file, (text) => `${text}      - run: echo \${{ github.event.pull_request.title }}\n`, ['WORKFLOW_EXPRESSION']);
+      must(file, (text) => `${text}      - run: |\n          echo \${{ github.event.pull_request.number }}\n`, ['WORKFLOW_EXPRESSION']);
+      must(file, (text) => text.replace('github.event.pull_request.number }}', 'github.head_ref }}'), ['WORKFLOW_EXPRESSION']);
+    }
+  });
+  await t.test('privilege guard: forged check or status creation', () => {
+    must('labs-checks.yml', (text) => `${text}      - run: gh api repos/o/r/check-runs -f name=x\n`, ['WORKFLOW_CHECK_FORGERY']);
+    must('labs-checks.yml', (text) => `${text}      - run: curl -X POST https://api.github.com/repos/o/r/statuses/abc\n`, ['WORKFLOW_CHECK_FORGERY']);
+    must('labs-checks.yml', (text) => `${text}      - uses: actions/github-script@${'b'.repeat(40)}\n`, ['WORKFLOW_CHECK_FORGERY', 'WORKFLOW_UNREVIEWED_ACTION']);
+    must('labs-policy.yml', (text) => `${text}      - run: node -e "octokit.rest.checks.create({})"\n`, ['WORKFLOW_CHECK_FORGERY']);
+    // KNOWN LIMIT (documented, not a test of safety): a name assembled at run time in shell is not recognised by text matching;
+    // the write-permission ban above is what actually stops such a call from succeeding.
+    expectCodes(edit('labs-checks.yml', (text) => `${text}      - run: node -e "console.log('labs-' + 'pol' + 'icy')"\n`), []);
   });
   await t.test('developer PR: unreadable or oversized changed reviewed workflow fails closed', () => {
     const base = { branch: 'feature/wf', changes: [{ path: `${WF}labs-checks.yml`, status: 'M', type: 'file' }] };

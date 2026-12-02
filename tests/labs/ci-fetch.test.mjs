@@ -132,7 +132,7 @@ test('changed workflow files are read as data (never deleted ones) and a name-co
   assert.deepEqual(Object.keys(snapshot.workflows).sort(), [`${WF}labs-checks.yml`, `${WF}new.yml`]);
   assert.equal(snapshot.workflows[`${WF}labs-checks.yml`], spoof);
   const errors = new Set(checkSnapshot({ snapshot }).findings.filter((item) => item.level === 'error').map((item) => item.code));
-  assert.deepEqual([...errors].sort(), ['WORKFLOW_CHECK_NAME_COLLISION', 'WORKFLOW_GATE_REMOVED', 'WORKFLOW_NOT_REVIEWED']);
+  for (const code of ['WORKFLOW_CHECK_NAME_COLLISION', 'WORKFLOW_GATE_REMOVED', 'WORKFLOW_NOT_REVIEWED', 'WORKFLOW_PERMISSIONS']) assert(errors.has(code), `${code} missing from ${[...errors].join(',')}`);
 });
 
 test('meta-only mode returns just the live PR state',async () => {
