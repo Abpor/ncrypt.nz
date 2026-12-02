@@ -43,6 +43,60 @@ const REVIEWED_WORKFLOWS = new Map([['.github/workflows/labs-policy.yml', 'labs-
 const MAX_WORKFLOW_BYTES = 200000;
 const codeLines = (text) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
 
+// D2B.3A privilege guard for the two reviewed workflows. This is a line-oriented TEXT scan, not a YAML
+// parser: it fails closed on what it recognises and on what it cannot read, but a determined editor of a
+// reviewed workflow could still find a spelling it does not know. The structural controls are (1) the
+// read-only permission block, enforced here, (2) the repository default of read-only tokens, and (3) the
+// maintainer review that WORKFLOW_CHANGED and GATE_FILES_CHANGED demand.
+const EXPECTED_TRIGGER = new Map([['.github/workflows/labs-policy.yml', 'pull_request_target'], ['.github/workflows/labs-checks.yml', 'pull_request']]);
+const ALLOWED_EXPRESSIONS = new Set(['github.event.pull_request.number', 'github.token']);
+const ALLOWED_USES = /^actions\/(?:checkout|setup-node)@[0-9a-f]{40}$/;
+const POLICY_RUN_LINES = new Set([
+  'node scripts/labs-fetch-pr.mjs --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/labs-snapshot.json"',
+  'node scripts/labs-ci-check.mjs policy --snapshot "$RUNNER_TEMP/labs-snapshot.json" --label-prefix "$LABS_LABEL_PREFIX"',
+]);
+const PERMISSION_KEY = /^\s+(actions|attestations|checks|contents|deployments|discussions|id-token|issues|models|packages|pages|pull-requests|repository-projects|security-events|statuses):[ \t]*(\S*)/gm;
+
+function privilegeFindings(file, code) {
+  const out = []; const add = (codeName, message) => out.push(err(codeName, message, file));
+  const lines = code.split('\n');
+  const isPolicy = file.endsWith('/labs-policy.yml');
+  // Permissions: an explicit top-level read-only block, nothing broader anywhere in the file.
+  if (!/^permissions:\s*$/m.test(code) || !/^  contents:\s*read\b/m.test(code) || !/^  pull-requests:\s*read\b/m.test(code)) add('WORKFLOW_PERMISSIONS', 'The workflow must declare a top-level permissions block with contents: read and pull-requests: read.');
+  if (/^[ \t]*permissions:[ \t]*\S/m.test(code)) add('WORKFLOW_PERMISSIONS', 'Inline or flow permissions (including read-all/write-all) are refused; use a plain block.');
+  for (const [, key, value] of code.matchAll(PERMISSION_KEY)) {
+    if (value !== 'read' && value !== 'none') add('WORKFLOW_PERMISSIONS', `Token permission ${key}: ${value} is not allowed; reviewed workflows are read-only.`);
+    else if (key !== 'contents' && key !== 'pull-requests') add('WORKFLOW_PERMISSIONS', `Token permission ${key} is outside the reviewed read-only set (contents, pull-requests).`);
+  }
+  // Secrets and environments.
+  if (/\bsecrets\b/i.test(code) || /^\s*environment:/m.test(code)) add('WORKFLOW_SECRETS', 'Reviewed workflows may not reference secrets or deployment environments.');
+  // Triggers: exactly one, the reviewed one.
+  const onIndex = lines.findIndex((line) => /^on:\s*$/.test(line));
+  const triggers = [];
+  if (onIndex >= 0) for (const line of lines.slice(onIndex + 1)) { if (/^\S/.test(line)) break; const m = line.match(/^ {2}([A-Za-z_]+):/); if (m) triggers.push(m[1]); }
+  if (onIndex < 0 || triggers.length !== 1 || triggers[0] !== EXPECTED_TRIGGER.get(file)) add('WORKFLOW_TRIGGER', `The only allowed trigger is ${EXPECTED_TRIGGER.get(file)} (found: ${triggers.join(', ') || 'unreadable on: block'}). Adding pull_request_target, workflow_run, push, schedule or dispatch triggers needs a prior change to the trusted list.`);
+  // Expressions: only the two reviewed ones, and never inside a run command.
+  for (const m of code.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) if (!ALLOWED_EXPRESSIONS.has(m[1].trim())) add('WORKFLOW_EXPRESSION', `Expression \${{ ${m[1].slice(0, 60)} }} is not in the reviewed set (github.event.pull_request.number, github.token).`);
+  for (let i = 0; i < lines.length; i += 1) {
+    const run = lines[i].match(/^(\s*)(?:- )?run:\s*(.*)$/); if (!run) continue;
+    const indent = run[1].length; const block = /^[|>]/.test(run[2]);
+    if (!block && run[2].includes('${{')) add('WORKFLOW_EXPRESSION', 'An expression inside a run command is a script-injection vector.');
+    if (block) for (let j = i + 1; j < lines.length && (lines[j].trim() === '' || lines[j].search(/\S/) > indent); j += 1) if (lines[j].includes('${{')) add('WORKFLOW_EXPRESSION', 'An expression inside a run block is a script-injection vector.');
+  }
+  // Actions: pinned, from the two reviewed publishers only.
+  for (const m of code.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) if (!ALLOWED_USES.test(m[1])) add('WORKFLOW_UNREVIEWED_ACTION', `Action ${m[1].slice(0, 80)} is not a SHA-pinned actions/checkout or actions/setup-node.`);
+  // Forged check or status creation.
+  if (/check[-_]?runs?\b|\/statuses\b|github-script|\bgh\s+api\b|createCommitStatus|checks\.(?:create|update)|repos\/[^\s"']*\/check/i.test(code)) add('WORKFLOW_CHECK_FORGERY', 'The workflow references the Checks or Statuses API; reviewed workflows must not create or update checks.');
+  if (isPolicy) {
+    // The trusted policy workflow executes exactly two known commands and never touches PR-controlled refs or code.
+    if (/^\s*ref:/m.test(code) || /^\s*repository:/m.test(code) || /allow-unsafe-pr-checkout|head_ref|\.head\b|refs\/pull|pull\/\d|working-directory|^\s*path:/m.test(code)) add('WORKFLOW_PR_CODE_EXECUTION', 'labs-policy.yml must check out only the default branch: ref, repository, path, working-directory and any pull-request head reference are refused.');
+    const runs = [...code.matchAll(/^\s*(?:- )?run:\s*(.*)$/gm)].map((m) => m[1].trim());
+    if (runs.length !== POLICY_RUN_LINES.size || runs.some((command) => !POLICY_RUN_LINES.has(command))) add('WORKFLOW_PR_CODE_EXECUTION', 'labs-policy.yml may run only the two reviewed node commands (fetch the PR as data, evaluate policy); any other or multi-line run is refused.');
+    if (/^\s*uses:/m.test(code) && (code.match(/^\s*(?:- )?uses:/gm) || []).length !== 2) add('WORKFLOW_PR_CODE_EXECUTION', 'labs-policy.yml must use exactly the reviewed checkout and setup-node steps.');
+  }
+  return out;
+}
+
 function workflowFindings(changes, source) {
   const findings = [];
   for (const change of changes) {
@@ -60,6 +114,7 @@ function workflowFindings(changes, source) {
     if (/^\s*name:.*\$\{\{/m.test(code)) findings.push(err('WORKFLOW_DYNAMIC_JOB_NAME', 'Names must be literal; an expression could construct another job\'s check name.', change.path));
     // The reviewed workflows use plain block YAML. Constructs that can spell a name indirectly are refused (fail closed).
     if (/\\[ux]/.test(code) || /\\[ \t]*$/m.test(code) ||/^\s*["'][^"']*["']\s*:/m.test(code) || /:\s+[&*][\w-]+/.test(code) || /^\s*jobs:\s*[{[]/m.test(code) || /^\s+[\w-]+:\s*\{/m.test(code)) findings.push(err('WORKFLOW_OBFUSCATED_NAME', 'The workflow uses escapes, quoted keys, anchors or flow mappings that could hide a job name; keep it plain block YAML.', change.path));
+    findings.push(...privilegeFindings(change.path, code));
   }
   return findings;
 }

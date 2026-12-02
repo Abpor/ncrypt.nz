@@ -109,12 +109,21 @@ test('git-source workflow protection (the unprivileged labs-checks "pr" path)', 
     expectCodes(result, ['WORKFLOW_NOT_REVIEWED']); assert(result.findings.some((item) => item.code === 'WORKFLOW_CHANGED' && item.level === 'warn'));
   });
   await t.test('developer branch giving labs-checks.yml a labs-policy job is rejected (content read from the PR head commit)', async () => {
-    const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', 'name: labs-checks\njobs:\n  labs-policy:\n    runs-on: ubuntu-24.04\n    steps: []\n') });
+    const real = await readFile(path.join(ROOT, '.github/workflows/labs-checks.yml'), 'utf8');
+    const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', `${real}  labs-policy:\n    runs-on: ubuntu-24.04\n    steps: []\n`) });
     expectCodes(result, ['WORKFLOW_CHECK_NAME_COLLISION']);
   });
   await t.test('developer branch changing a reviewed workflow benignly passes with a prominent warning', async () => {
-    const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', 'name: labs-checks\njobs:\n  labs-checks:\n    runs-on: ubuntu-24.04\n    steps: []\n') });
+    const real = await readFile(path.join(ROOT, '.github/workflows/labs-checks.yml'), 'utf8');
+    const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', real.replace('timeout-minutes: 10', 'timeout-minutes: 12')) });
     expectCodes(result, []); assert(result.findings.some((item) => item.code === 'WORKFLOW_CHANGED')); assert(result.findings.some((item) => item.code === 'GATE_FILES_CHANGED'));
+  });
+  await t.test('developer branch granting labs-checks.yml write permissions, a privileged trigger or secrets is rejected', async () => {
+    const real = await readFile(path.join(ROOT, '.github/workflows/labs-checks.yml'), 'utf8');
+    for (const [mutate, code] of [[(text) => text.replace('contents: read', 'contents: write'), 'WORKFLOW_PERMISSIONS'], [(text) => text.replace(/^  pull_request:/m, '  pull_request_target:'), 'WORKFLOW_TRIGGER'], [(text) => text.replace('env:\n', 'env:\n  K: ${{ secrets.K }}\n'), 'WORKFLOW_SECRETS']]) {
+      const { result } = await scenario({ branch: 'feature/wf', edit: put('labs-checks.yml', mutate(real)) });
+      assert(result.findings.some((item) => item.code === code && item.level === 'error'), `${code} missing`);
+    }
   });
   await t.test('CMS branch adding any workflow is rejected', async () => {
     const { result } = await scenario({ edit: async (repo) => { await writeFile(path.join(repo, 'content/labs/x.md'), article('x')); await put('labs-policy.yml', 'name: labs-policy\n')(repo); } });
