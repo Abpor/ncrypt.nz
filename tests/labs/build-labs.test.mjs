@@ -50,6 +50,8 @@ test('production includes only published content in pages, sitemap, feed, relate
   const page = await readFile(path.join(fixture.out, 'labs/published-note/index.html'), 'utf8');
   assert.match(page, /<nav class="toc"/); assert.match(page, /class="tok-/); assert.match(page, /width="32" height="32"/);
   assert(!page.includes('Draft fixture note')); assert(!page.includes('Review fixture note')); assert(!page.includes('Unpublished fixture note'));
+  const alt = '<link rel="alternate" type="application/atom+xml" title="nCrypt Labs" href="/labs/feed.xml">';
+  assert(page.includes(alt)); assert((await readFile(path.join(fixture.out, 'labs/index.html'), 'utf8')).includes(alt));
   assert.equal((page.match(/<script/g) || []).length, 2); assert(!/<script(?! type="application\/ld\+json")/.test(page));
   const jsonLd = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
   assert.deepEqual(jsonLd.find((value) => value['@type'] === 'TechArticle')?.author, { '@type': 'Person', name: 'Test Author' });
@@ -99,6 +101,7 @@ test('preview renders every status with banner and noindex but keeps feed and si
   const landing = await readFile(path.join(fixture.out, 'labs/index.html'), 'utf8');
   for (const label of [/Published 2 January 2026/, /Draft · 4 January 2026/, /In review · 5 January 2026/, /Unpublished · 6 January 2026/]) assert.match(landing, label);
   await assert.rejects(readFile(path.join(fixture.out, 'labs/feed.xml'), 'utf8'), /ENOENT/);
+  assert(!landing.includes('rel="alternate"')); assert(!(await readFile(path.join(fixture.out, 'labs/published-note/index.html'), 'utf8')).includes('rel="alternate"'));
   const sitemap = await readFile(path.join(fixture.out, 'sitemap.xml'), 'utf8'); assert(!sitemap.includes('/labs/'));
 });
 

@@ -54,7 +54,7 @@ The production artifact baseline is immutable deployment `739dde2b-11a6-40bc-b94
 | `/creatorops/` | 200 | `1014bc063cf05b45` |
 | `/robots.txt` | 200 | `e4764de216e52709` |
 | `/sitemap.xml` | 200 | `18460756c2888113` (8 URLs; no `/labs/`) |
-| `/llm.txt` | 200 | `f8f75f245f78f205` |
+| `/llm.txt` | 200 | `9b39a2278a7b559e` |
 | `/lithotraq/llm.txt` | 200 | `8c51b7e43262ae2a` |
 | `/assets/site.js` | 200 | `9facde77f6246fe3` |
 

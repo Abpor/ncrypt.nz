@@ -11,6 +11,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SCRATCH = path.join(ROOT, 'tests/.tmp-ci-check');
 const CLEAN_ENV = { PATH: process.env.PATH, LANG: 'C', LC_ALL: 'C' };
 const REAL_SLUG = 'sandbox-windows-games-linux';
+// Second published article: operational guide that legitimately mentions .md/.sh/.env/home paths, so it is exempt from the first article's leak scans.
+const GUIDE_SLUG = 'self-host-automated-job-seeker-stack';
 await mkdir(SCRATCH, { recursive: true });
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
@@ -230,13 +232,13 @@ test('committed production tree is clean and contains only the published article
   const landing = await readFile(path.join(publicDir, 'labs/index.html'), 'utf8');
   const sitemap = await readFile(path.join(publicDir, 'sitemap.xml'), 'utf8');
   const feed = await readFile(path.join(publicDir, 'labs/feed.xml'), 'utf8');
-  for (const value of [landing, sitemap, feed]) assert(value.includes(REAL_SLUG));
+  for (const value of [landing, sitemap, feed]) { assert(value.includes(REAL_SLUG)); assert(value.includes(GUIDE_SLUG)); }
 
-  const files = await outputFiles(publicDir); const texts = [];
+  const files = await outputFiles(publicDir); const texts = []; const guideTexts = [];
   for (const name of files) {
     assert.doesNotMatch(name, /(?:^|\/)(?:tests|fixtures)(?:\/|$)|\.(?:md|mjs|py|sh)(?:$|\.)|(?:^|\/)\.env(?:\.|$)|premium-audit/i);
     const data = await readFile(path.join(publicDir, name));
-    if (!data.subarray(0, 8192).includes(0)) texts.push({ name, text: data.toString('utf8') });
+    if (!data.subarray(0, 8192).includes(0)) (name === `labs/${GUIDE_SLUG}/index.html` ? guideTexts : texts).push({ name, text: data.toString('utf8') });
   }
   const forbidden = /FIXTURE|template-fixture|long-form-stress|state-fixture|premium-audit|ghp_|github_pat_|\/root\/|\.(?:mjs|py|sh)\b|(?:^|[^\w])\.env\b/im;
   for (const file of texts) assert.doesNotMatch(file.text, forbidden, file.name);
@@ -244,6 +246,7 @@ test('committed production tree is clean and contains only the published article
   assert.equal(markdownTextOccurrences.length, 1);
   assert.equal(markdownTextOccurrences[0].file, `labs/${REAL_SLUG}/index.html`);
   assert.match(markdownTextOccurrences[0].context, /https:\/\/github\.com\/containers\/bubblewrap\/blob\/main\/README\.md$/);
+  for (const file of guideTexts) assert.doesNotMatch(file.text, /FIXTURE|template-fixture|long-form-stress|state-fixture|premium-audit|ghp_|github_pat_|PREVIEW – not published|noindex/i, file.name);
   const noindexAllowed = new Set(['labs/admin/index.html', '404.html', 'creatorops/index.html']);
   for (const file of texts) if (!noindexAllowed.has(file.name)) assert.doesNotMatch(file.text, /PREVIEW – not published|noindex/, file.name);
 
