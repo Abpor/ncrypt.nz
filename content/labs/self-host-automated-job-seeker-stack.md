@@ -1,7 +1,7 @@
 ---
-title: "Self-Host an Automated Job Seeker Stack: A Sandboxed AI Agent With a Private Repo"
+title: 'Self-Host an Automated Job Seeker Stack: A Sandboxed AI Agent With a Private Repo'
 slug: self-host-automated-job-seeker-stack
-description: "Build a self-hosted job-search agent: Paperclip, Claude Code, an isolated Proxmox sandbox, a private Git repo as memory and approval gates. Real setup and fixes."
+description: 'Build a self-hosted job-search agent: Paperclip, Claude Code, an isolated Proxmox sandbox, a private Git repo as memory and approval gates. Real setup and fixes.'
 date: 2026-12-08
 author: nCrypt Labs
 category: Automation
@@ -14,7 +14,7 @@ tags:
   - Security
   - Homelab
   - Job Search
-status: draft
+status: published
 ---
 
 *A working, tested layout for an AI agent that finds and scores jobs, prepares tailored applications, and never presses send.*
