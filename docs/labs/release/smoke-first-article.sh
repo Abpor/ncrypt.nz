@@ -25,12 +25,12 @@ if [ "$mode" = deployment ]; then
   expect_hash /policyproof/ 0f71fcd1f52abaea; expect_hash /crossborder/ 51b91ae2fc26202f
   expect_hash /crossborder/how-it-works/ c0b228954f02de04; expect_hash /crossborder/security/ 3fb8cc23da57c84e
   expect_hash /lithotraq/ ac50e13d480b4b55; expect_hash /tools/ 1652dc74bb65d799; expect_hash /creatorops/ e375893d9bffd2d8
-  expect_hash /robots.txt e4764de216e52709; expect_hash /llm.txt f8f75f245f78f205; expect_hash /lithotraq/llm.txt 8c51b7e43262ae2a
+  expect_hash /robots.txt e4764de216e52709; expect_hash /llm.txt 9b39a2278a7b559e; expect_hash /lithotraq/llm.txt 8c51b7e43262ae2a
   expect_hash /assets/site.js 9facde77f6246fe3
   expect_hash / ba1d57b3c9af8384   # homepage: db6078f artifact (9081dd1f632fd1b3) + the T1 typography <link> only
 else
   # Zone: e-mail obfuscation rewrites some pages, so only e-mail-free pages are compared byte for byte.
-  expect_hash /tools/ 1652dc74bb65d799; expect_hash /robots.txt e4764de216e52709; expect_hash /llm.txt f8f75f245f78f205; expect_hash /lithotraq/llm.txt 8c51b7e43262ae2a
+  expect_hash /tools/ 1652dc74bb65d799; expect_hash /robots.txt e4764de216e52709; expect_hash /llm.txt 9b39a2278a7b559e; expect_hash /lithotraq/llm.txt 8c51b7e43262ae2a
   expect_code /tools/ai-cost-calculator/ 200; expect_hash /tools/ai-cost-calculator/ 6844f969ae2cd1b3
   expect_code /creatorops/ 301; expect_code /404.html 308
   for p in / /policyproof/ /crossborder/ /crossborder/how-it-works/ /crossborder/security/ /lithotraq/ /tools/; do expect_code "$p" 200; done

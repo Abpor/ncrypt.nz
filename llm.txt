@@ -25,6 +25,8 @@ products:
     url: https://ncrypt.nz/lithotraq/
     description: Software license and dependency tracking for studios and production teams. Plans from $19 USD/mo.
 
+labs: nCrypt Labs publishes practical technical field notes at https://ncrypt.nz/labs/ (Atom feed: https://ncrypt.nz/labs/feed.xml). Example: "Self-host an automated job seeker stack" at https://ncrypt.nz/labs/self-host-automated-job-seeker-stack/.
+
 owner: Rob Parkes (@abpor)
 contact: hello@ncrypt.nz
 location: Auckland, New Zealand
