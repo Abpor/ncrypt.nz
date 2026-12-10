@@ -6,7 +6,7 @@ name: labs-checks
 # code from the default branch only); this job adds build, test and artifact verification.
 
 on:
-  pull_request:
+  pull_request_target:
     branches: [main, ruleset-test/base]
     types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review, converted_to_draft]
 
