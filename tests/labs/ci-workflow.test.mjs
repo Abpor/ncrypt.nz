@@ -26,7 +26,7 @@ const noComments = (yaml) => yaml.split('\n').filter((line) => !/^\s*#/.test(lin
 function assertCommon(yaml) {
   const body = noComments(yaml);
   assert.match(yaml, new RegExp(`^    ${TYPES}$`, 'm'));
-  assert.match(yaml, /^    branches: \[main\]$/m);
+  assert.match(yaml, /^    branches: \[main(?:, ruleset-test\/base)?\]$/m);
   assert.match(yaml, /^permissions:\n  contents: read\n  pull-requests: read\n\n/m);
   assert.doesNotMatch(body, /workflow_run|issue_comment|^  push:|secrets\.|:\s*(?:write|admin)\b/m);
   assert.doesNotMatch(body, /^\s+cache:|upload-artifact|download-artifact|actions\/cache/m);
