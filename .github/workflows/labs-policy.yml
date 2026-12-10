@@ -14,7 +14,7 @@ name: labs-policy
 
 on:
   pull_request_target:
-    branches: [main, ruleset-test/base]
+    branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review, converted_to_draft]
 
 permissions:
@@ -49,4 +49,4 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/labs-fetch-pr.mjs --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/labs-snapshot.json"
       - name: Evaluate Labs publication policy
-        run: node scripts/labs-ci-check.mjs policy --snapshot "$RUNNER_TEMP/labs-snapshot.json" --label-prefix "$LABS_LABEL_PREFIX" --base-ref ruleset-test/base
+        run: node scripts/labs-ci-check.mjs policy --snapshot "$RUNNER_TEMP/labs-snapshot.json" --label-prefix "$LABS_LABEL_PREFIX"
