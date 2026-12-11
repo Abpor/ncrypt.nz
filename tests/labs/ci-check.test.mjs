@@ -221,6 +221,38 @@ async function outputFiles(root, relative = '') {
   return files.sort();
 }
 
+// Leak markers apply to every built text file. Filename/dotfile mentions are prose in published articles, so only those pages skip them.
+const LEAK_MARKERS = /FIXTURE|template-fixture|long-form-stress|state-fixture|premium-audit|ghp_|github_pat_|\/root\//im;
+const FILENAME_PATTERNS = /\.(?:mjs|py|sh)\b|(?:^|[^\w])\.env\b/im;
+
+async function publishedSlugs(contentDir) {
+  const slugs = new Set();
+  for (const entry of await readdir(contentDir)) {
+    if (!entry.endsWith('.md')) continue;
+    const front = (await readFile(path.join(contentDir, entry), 'utf8')).match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || '';
+    if (/^status:\s*["']?published["']?\s*$/m.test(front)) slugs.add(front.match(/^slug:\s*["']?([^"'\r\n]+?)["']?\s*$/m)?.[1] || entry.slice(0, -3));
+  }
+  return slugs;
+}
+
+function leakViolations(file, published) {
+  const slug = file.name.match(/^labs\/([^/]+)\/index\.html$/)?.[1];
+  const isArticle = slug !== undefined && published.has(slug);
+  return [LEAK_MARKERS, ...(isArticle ? [] : [FILENAME_PATTERNS])].filter((pattern) => pattern.test(file.text));
+}
+
+test('leak guard still bites outside the filename exemption for published articles', () => {
+  const published = new Set(['real-article']);
+  const bad = (name, text) => leakViolations({ name, text }, published).length > 0;
+  assert(!bad('labs/real-article/index.html', 'run restore.sh, smoke-seo.sh and edit .env'));
+  assert(bad('labs/real-article/index.html', `token ghp_${'a'.repeat(24)}`));
+  assert(bad('labs/real-article/index.html', 'see /root/secret'));
+  assert(bad('labs/draft-article/index.html', 'edit .env'));
+  assert(bad('labs/index.html', 'edit .env'));
+  assert(bad('labs/index.html', `token ghp_${'a'.repeat(24)}`));
+  assert(bad('labs/real-article/other.html', 'run restore.sh'));
+});
+
 test('committed production tree is clean and contains only the published article', async () => {
   const root = await mkdtemp(path.join(SCRATCH, 'real-production-')); const publicDir = path.join(root, 'public'); await mkdir(publicDir);
   const allowlist = ['404.html', 'assets', 'creatorops', 'crossborder', 'index.html', 'lithotraq', 'llm.txt', 'policyproof', 'robots.txt', 'sitemap.xml', 'tools'];
@@ -240,8 +272,8 @@ test('committed production tree is clean and contains only the published article
     const data = await readFile(path.join(publicDir, name));
     if (!data.subarray(0, 8192).includes(0)) (name === `labs/${GUIDE_SLUG}/index.html` ? guideTexts : texts).push({ name, text: data.toString('utf8') });
   }
-  const forbidden = /FIXTURE|template-fixture|long-form-stress|state-fixture|premium-audit|ghp_|github_pat_|\/root\/|\.(?:mjs|py|sh)\b|(?:^|[^\w])\.env\b/im;
-  for (const file of texts) assert.doesNotMatch(file.text, forbidden, file.name);
+  const published = await publishedSlugs(path.join(ROOT, 'content/labs'));
+  for (const file of texts) assert.deepEqual(leakViolations(file, published), [], file.name);
   const markdownTextOccurrences = texts.flatMap((file) => [...file.text.matchAll(/\.md\b/g)].map((match) => ({ file: file.name, context: file.text.slice(Math.max(0, match.index - 90), match.index + 3) })));
   assert.equal(markdownTextOccurrences.length, 1);
   assert.equal(markdownTextOccurrences[0].file, `labs/${REAL_SLUG}/index.html`);
