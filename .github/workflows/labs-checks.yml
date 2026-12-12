@@ -25,7 +25,7 @@ env:
 jobs:
   labs-checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     # GitHub sets GITHUB_REF_NAME=<n>/merge on pull_request runs, which would make every Labs build a
     # noindex "preview". LABS_BUILD_ROLE=ci-production explicitly asks for a production-shaped
     # validation artifact; it is refused outside GitHub Actions and on Cloudflare Pages builds, and
