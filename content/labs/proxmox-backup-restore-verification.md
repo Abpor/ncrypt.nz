@@ -1,7 +1,7 @@
 ---
 title: '"Verify OK" is not a restore: how to actually test Proxmox Backup Server snapshots'
 slug: proxmox-backup-restore-verification
-description: 'Proxmox Backup Server''s verify job checks stored chunks, not whether your VM boots. Here''s how to prove a restore with a hash check and a boot test.'
+description: Proxmox Backup Server's verify job checks stored chunks, not whether your VM boots. Here's how to prove a restore with a hash check and a boot test.
 date: 2026-12-15
 author: nCrypt Labs
 category: Reliability
