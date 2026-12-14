@@ -11,7 +11,7 @@ tags:
   - Backups
   - Restore Testing
   - Homelab
-status: unpublished
+status: published
 ---
 
 ## Setup
