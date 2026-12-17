@@ -13,7 +13,7 @@ tags:
   - Troubleshooting
   - Document Workflows
   - Professional Services
-status: draft
+status: published
 ---
 
 *A short story about a lawyer, a creditor claim form, and the quietly absurd amount of engineering required to make a text box print.*
