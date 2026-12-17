@@ -14,6 +14,7 @@ for path in \
   creatorops \
   crossborder \
   index.html \
+  law-firm-ai-it-makeover \
   lithotraq \
   llm.txt \
   policyproof \
