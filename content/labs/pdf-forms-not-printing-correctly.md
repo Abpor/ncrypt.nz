@@ -102,7 +102,7 @@ The final output kept the values I had entered.
 
 ## About the form
 
-The form was supplied through [BLR](https://blr.co.nz/). After eventually getting it to behave, I sent them feedback about what I had seen. This is not a complaint about the people involved or the legal process, and I am not suggesting their other documents behave this way. I have no idea how this particular file was authored. It is a technical observation about PDF interoperability, and a reminder that document workflows deserve a little more testing than they sometimes receive.
+The form was supplied through [BLR](https://www.blacklockrose.co.nz/creditor-claim-form). After eventually getting it to behave, I sent them feedback about what I had seen. This is not a complaint about the people involved or the legal process, and I am not suggesting their other documents behave this way. I have no idea how this particular file was authored. It is a technical observation about PDF interoperability, and a reminder that document workflows deserve a little more testing than they sometimes receive.
 
 ## Why this matters beyond one annoying PDF
 
