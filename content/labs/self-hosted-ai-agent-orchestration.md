@@ -21,7 +21,7 @@ status: published
 
 I want one intelligence that sits across my personal life, my businesses, my infrastructure, my research and my projects. Something closer to a chief of staff than a chatbot. It should remember, delegate, and tell me what happened without making me manage a swarm of agents.
 
-Paperclip was where I started. This article documents what I learned from it, what I actually need, and why two other projects, Octop and Agent Zero, are next in line for a real trial. Self-hosted AI agent orchestration is a young field, so I have tried to keep four things apart throughout: what the products verifiably do, what I require, what I have observed, and what I only suspect.
+Paperclip was where I started. This article documents what I learned from it, what I actually need, and why two other projects, Octop and Agent Zero, are next in line for a real trial. A second pass found two close relatives worth keeping on the shortlist, OpenClaw and Hermes Agent, so the comparison covers five platforms. Self-hosted AI agent orchestration is a young field, so I have tried to keep four things apart throughout: what the products verifiably do, what I require, what I have observed, and what I only suspect.
 
 **The short version:** I will trial Octop first and Agent Zero second. Neither has been tested against my architecture yet. This is the plan and the reasoning, not a result.
 
@@ -144,23 +144,35 @@ The utility model is the closest analogue to a cheap helper. But it is documente
 
 Agent Zero's strength is autonomy: any agent can create subordinates and use tools dynamically. For my architecture, that is also the risk. A strict "Concierge decides, specialists execute" rule is probably something I would have to enforce through profiles, prompts or extensions rather than get by default. That is **Requires customisation** until I prove otherwise.
 
-## Comparing the three platforms
+## Two close relatives: OpenClaw and Hermes Agent
+
+Paperclip's own README frames itself as the company around an agent like [OpenClaw](https://github.com/openclaw/openclaw), so it would have been odd to ignore the thing it was built to manage. A broader search for self-hosted assistants with a coordinator-and-specialists shape also kept surfacing Nous Research's [Hermes Agent](https://github.com/NousResearch/hermes-agent). Both are MIT licensed. Both are closer to Octop and Agent Zero than to Paperclip, because they are assistants first and organisations second.
+
+**OpenClaw** runs on your own hardware and is reached through messaging apps. Its README describes the Gateway as "the local control plane for sessions, tools, events, and channel connections", which is close to the single front door I want. The [multi-agent documentation](https://docs.openclaw.ai/concepts/multi-agent) says inbound messages route to an agent through bindings that map a channel account to an agent, with separate auth and sessions per agent and an `allowAgents` setting for explicit spawn targets. Its [Ollama provider guide](https://docs.openclaw.ai/providers/ollama) is specific: use the native Ollama root (no `/v1`), because the OpenAI-compatible URL can break tool calling.
+
+Two caveats. Bindings route by channel, not by what a message means, so I have not found per-message intent routing. And OpenClaw's warning about `/v1` is a useful hypothesis to test against Octop, whose preset uses a `/v1` URL. I have not tested either.
+
+**Hermes Agent** is described as a self-improving agent. Its README lists subagents for parallel workstreams, agent-curated memory with cross-session search, a built-in scheduler, and one gateway process for several messaging platforms. The desktop app can set a provider, model and limits per subagent. Ollama is not named in the README, only "your own endpoint", so local support is documented generally rather than specifically. The README does not describe a coordinator pattern.
+
+Neither project documents a separate decision model that I could find. Third-party write-ups disagree about which of the two is stronger at orchestration, so I am treating those as leads, not evidence.
+
+## Comparing the five platforms
 
 The labels mean: **Confirmed** (I found it in primary documentation or source), **Partial** (some of it is documented), **Requires customisation** (likely achievable with my own configuration), **Unverified** (I have not established it).
 
-| Capability | Paperclip | Octop | Agent Zero |
-| --- | --- | --- | --- |
-| Primary architecture | Confirmed: company with org chart, tickets and heartbeats | Confirmed: multi-user, multi-agent assistant with expert teams | Confirmed: autonomous agent with subordinates, tools and projects |
-| Concierge/Host pattern | Requires customisation | Partial: team host receives messages first | Requires customisation |
-| Separate decision model | Unverified | Partial: documented settings, per-message use unverified | Partial: utility model exists, routing use unverified |
-| Local Ollama support | Unverified | Confirmed: built-in preset | Confirmed: documented setup |
-| Specialist agents | Confirmed | Confirmed: experts and team members | Confirmed: subordinates and profiles |
-| Delegation | Confirmed: via org chart and tasks | Confirmed: host assigns to members | Confirmed: superior and subordinate |
-| Persistent memory | Partial: task and run history | Confirmed: per-expert memory | Confirmed: persistent volume and project memory |
-| Token efficiency controls | Partial: budgets and spend tracking | Unverified | Unverified |
-| Self-hosting | Confirmed | Confirmed | Confirmed |
-| Configuration complexity | Unverified in this comparison | Unverified | Unverified |
-| Fit for intended architecture | Requires customisation | Partial: promising, untested | Requires customisation |
+| Capability | Paperclip | Octop | Agent Zero | OpenClaw | Hermes Agent |
+| --- | --- | --- | --- | --- | --- |
+| Primary architecture | Confirmed: company with org chart, tickets and heartbeats | Confirmed: multi-user, multi-agent assistant with expert teams | Confirmed: autonomous agent with subordinates, tools and projects | Confirmed: personal assistant with a local Gateway as control plane | Confirmed: self-improving agent with gateway, scheduler and subagents |
+| Concierge/Host pattern | Requires customisation | Partial: team host receives messages first | Requires customisation | Partial: Gateway routes by channel binding, intent routing unverified | Unverified: no coordinator described |
+| Separate decision model | Unverified | Partial: documented settings, per-message use unverified | Partial: utility model exists, routing use unverified | Unverified | Unverified |
+| Local Ollama support | Unverified | Confirmed: built-in preset | Confirmed: documented setup | Confirmed: native Ollama provider guide | Partial: custom endpoint documented, Ollama not named |
+| Specialist agents | Confirmed | Confirmed: experts and team members | Confirmed: subordinates and profiles | Confirmed: isolated agents with separate sessions | Partial: subagents for parallel work |
+| Delegation | Confirmed: via org chart and tasks | Confirmed: host assigns to members | Confirmed: superior and subordinate | Confirmed: explicit spawn targets | Confirmed: spawns isolated subagents |
+| Persistent memory | Partial: task and run history | Confirmed: per-expert memory | Confirmed: persistent volume and project memory | Partial: state and memory kept locally, detail unverified | Confirmed: agent-curated, with cross-session search |
+| Token efficiency controls | Partial: budgets and spend tracking | Unverified | Unverified | Unverified | Unverified |
+| Self-hosting | Confirmed | Confirmed | Confirmed | Confirmed | Confirmed |
+| Configuration complexity | Unverified in this comparison | Unverified | Unverified | Unverified | Unverified |
+| Fit for intended architecture | Requires customisation | Partial: promising, untested | Requires customisation | Partial: promising, untested | Requires customisation |
 
 I left configuration complexity as **Unverified** on purpose. I would rather publish a gap than invent a score. "Unverified" for Paperclip's Ollama support means I have not checked it for this article; Paperclip works through agent adapters, so the answer depends on the runtime behind the agent.
 
@@ -179,6 +191,12 @@ For Agent Zero:
 1. Can subordinates be given their own model, or does everything share the main model?
 2. Can the utility model be repurposed as a router without modifying the source?
 3. How do I stop an agent from spawning its own subordinates outside my routing rules?
+
+For OpenClaw and Hermes Agent:
+
+1. Can OpenClaw route on message intent, rather than only by channel binding?
+2. Does a local model drive OpenClaw's tool calls reliably on the native Ollama API, and does Octop's `/v1` preset suffer the same problem?
+3. Does Hermes Agent have a coordinator pattern, or would I be building one?
 
 For Paperclip:
 
@@ -202,6 +220,8 @@ I will publish the method and the numbers, including the unflattering ones. Unti
 
 This is provisional. Octop's host-and-team model matches the shape of my Concierge idea more directly, and its decision-model setting is the most promising lead for a cheap router. So I will trial it first. If it cannot satisfy the required architecture, particularly per-message routing and a single user-facing voice, Agent Zero is next.
 
+OpenClaw and Hermes Agent are the reserve. OpenClaw in particular has the single-Gateway shape and a thorough Ollama guide, so if both leading candidates fail, it is the next trial rather than a custom framework. I have not changed the order of the first two because of them.
+
 Paperclip stays where it is. Its configuration works, and it may still be the right layer for task governance behind a Concierge. This is not a replacement story yet.
 
 Neither Octop nor Agent Zero has passed the experiment. Follow-up notes will report what actually happened.
@@ -211,4 +231,6 @@ Neither Octop nor Agent Zero has passed the experiment. Follow-up notes will rep
 - [Paperclip repository](https://github.com/paperclipai/paperclip) and [documentation](https://docs.paperclip.ing/)
 - [Octop repository](https://github.com/TencentCloud/Octop), [quickstart](https://docs.octop.cloud/en/guide/quickstart), [expert teams](https://docs.octop.cloud/en/guide/concepts/expert-teams), [LLM providers and models](https://docs.octop.cloud/en/guide/guides/llm-providers)
 - [Agent Zero repository](https://github.com/agent0ai/agent-zero), [installation guide](https://www.agent-zero.ai/p/docs/installation/), [agent.py](https://github.com/agent0ai/agent-zero/blob/main/agent.py)
+- [OpenClaw repository](https://github.com/openclaw/openclaw), [multi-agent routing](https://docs.openclaw.ai/concepts/multi-agent), [Ollama provider](https://docs.openclaw.ai/providers/ollama)
+- [Hermes Agent repository](https://github.com/NousResearch/hermes-agent)
 - [Ollama: decision models and the `/v1/systemone` endpoint](https://ollama.com/blog/ollama-now-supports-jev-style-decision-models)
