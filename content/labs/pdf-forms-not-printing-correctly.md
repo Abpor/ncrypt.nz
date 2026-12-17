@@ -135,7 +135,7 @@ That last point is most of the job. Troubleshooting, cross-platform compatibilit
 
 We have container orchestration, local inference and distributed systems. Somewhere along the way we forgot to make a text box print. Somewhere, a PDF specification author is having a very different afternoon.
 
-Your team should be spending its time helping clients, not negotiating with PDFs. If document workflows, business systems or everyday technology are creating friction in your practice or business, [book a free project scoping call](https://ncrypt.nz/#audit) or email [hello@ncrypt.nz](mailto:hello@ncrypt.nz). We will help you work out what is going wrong and find a practical fix.
+Your team should be spending its time helping clients, not negotiating with PDFs. If your practice could benefit from more reliable systems, practical automation or a sensible approach to AI, explore the nCrypt [Law Firm AI & IT Makeover](/law-firm-ai-it-makeover/).
 
 If you like this kind of unglamorous problem solving, the [sandboxed Windows games on Linux write-up](/labs/sandbox-windows-games-linux/) and the [Proxmox backup restore verification note](/labs/proxmox-backup-restore-verification/) are in the same spirit: command-line tools, checked results, and no faith in anything that merely says "OK".
 
