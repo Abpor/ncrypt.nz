@@ -14,7 +14,7 @@ tags:
   - Ollama
   - Local AI
   - Homelab
-status: published
+status: draft
 ---
 
 *An investigation, not a verdict. Nothing here has passed the experiment yet.*
