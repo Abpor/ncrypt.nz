@@ -21,7 +21,7 @@ status: draft
 
 I want one intelligence that sits across my personal life, my businesses, my infrastructure, my research and my projects. Something closer to a chief of staff than a chatbot. It should remember, delegate, and tell me what happened without making me manage a swarm of agents.
 
-Paperclip was where I started. This article documents what I learned from it, what I actually need, and why two other projects, Octop and Agent Zero, are next in line for a real trial. A second pass found two close relatives worth keeping on the shortlist, OpenClaw and Hermes Agent, so the comparison covers five platforms. Self-hosted AI agent orchestration is a young field, so I have tried to keep four things apart throughout: what the products verifiably do, what I require, what I have observed, and what I only suspect.
+Paperclip was where I started. This article documents what I learned from it, what I actually need, and why two other projects, Octop and Agent Zero, are next in line for a real trial. A second pass found two close relatives worth keeping on the shortlist, OpenClaw and Hermes Agent, so the comparison covers five platforms. Because the honest alternative to adopting a platform is building on a framework, two of those, LangGraph and CrewAI, get a shorter comparison of their own. Self-hosted AI agent orchestration is a young field, so I have tried to keep four things apart throughout: what the products verifiably do, what I require, what I have observed, and what I only suspect.
 
 **The short version:** I will trial Octop first and Agent Zero second. Neither has been tested against my architecture yet. This is the plan and the reasoning, not a result.
 
@@ -103,6 +103,8 @@ I am not chasing a smaller bill for its own sake. Token behaviour is an architec
 
 Even with local models, where nothing is billed per token, these costs show up as latency and GPU contention. And any comparison has to separate **input, output and cached tokens**, because they behave differently in cost and speed. A single "total tokens" figure hides the interesting part.
 
+LangChain's [multi-agent documentation](https://docs.langchain.com/oss/python/langchain/multi-agent) is one of the few places that puts rough numbers on pattern overhead. For a one-shot request it lists 4 model calls for a subagents pattern, 3 for handoffs, 3 for a router, and 3 for skills. For a multi-domain request it lists about 9K tokens for subagents and router, and 14K or more for handoffs. These are the vendor's illustrative figures for its own library, not measurements on my stack, but they make the point: the pattern you pick sets a floor on model calls before any real work happens. The same page also notes that a single agent with the right tools "can often achieve similar results".
+
 There is a trap in the other direction. Minimising tokens is easy: do less. The goal is to minimise *unnecessary* consumption while keeping quality and autonomy.
 
 ## The environment
@@ -176,6 +178,29 @@ The labels mean: **Confirmed** (I found it in primary documentation or source), 
 
 I left configuration complexity as **Unverified** on purpose. I would rather publish a gap than invent a score. "Unverified" for Paperclip's Ollama support means I have not checked it for this article; Paperclip works through agent adapters, so the answer depends on the runtime behind the agent.
 
+## The build-it-yourself baseline: LangGraph and CrewAI
+
+I said I would rather not start with a bespoke orchestration framework. That is a fair thing to check against the frameworks themselves, because they are what a bespoke build would sit on. These are libraries, not assistants: there is no Concierge to install, so each would need me to write one.
+
+**LangGraph** is an MIT-licensed, low-level orchestration framework for stateful agents. The [LangChain multi-agent guide](https://docs.langchain.com/oss/python/langchain/multi-agent) names the patterns I care about: subagents (a main agent calls specialists as tools), handoffs, skills, and a **router** that sends input to specialised agents and synthesises their results. That last one is very close to my Concierge flow. The guide says subagents are stateless per invocation, which isolates context and also repeats the full flow each time. Persistence is documented: [checkpointers](https://docs.langchain.com/oss/python/langgraph/persistence) include in-memory, SQLite for development and PostgreSQL for production, scoped per thread, plus a long-term store for data shared across threads. The [Ollama integration](https://docs.langchain.com/oss/python/integrations/chat/ollama) provides `ChatOllama` with tool binding. One thing to watch: the self-hosted [LangSmith](https://docs.langchain.com/langsmith/self-hosted) platform is documented as an add-on to the Enterprise plan running on Kubernetes. That page does not say whether the open-source library needs it, and I have not tested running the library without it.
+
+**CrewAI** is MIT licensed and models work as crews of role-based agents plus event-driven flows. Its [crews documentation](https://docs.crewai.com/en/concepts/crews) describes a hierarchical process in which "a manager agent coordinates the crew, delegating tasks and validating outcomes", with a separate `manager_llm` setting, and says each agent can have its own LLM. The [Ollama setup](https://docs.crewai.com/en/learn/llm-connections) is a model string and base URL per agent. The `manager_llm` is the nearest thing I found to a configurable manager model, though it is a delegating manager, not a lightweight classifier. The [README](https://github.com/crewAIInc/crewAI) says anonymous telemetry is collected by default and can be turned off with `OTEL_SDK_DISABLED`; a commercial AMP Suite sits alongside the open-source framework.
+
+| Capability | LangGraph | CrewAI |
+| --- | --- | --- |
+| Primary architecture | Confirmed: low-level graph framework for stateful agents | Confirmed: role-based crews plus event-driven flows |
+| Concierge/Host pattern | Requires customisation: router and subagent patterns documented | Partial: hierarchical manager agent, still a library to assemble |
+| Separate decision model | Requires customisation: any node can use its own model | Partial: `manager_llm` and per-agent LLM documented |
+| Local Ollama support | Confirmed: `langchain-ollama` integration | Confirmed: documented model string and base URL |
+| Specialist agents and delegation | Confirmed: subagents, handoffs, router | Confirmed: crews with hierarchical delegation |
+| Persistent memory | Confirmed: checkpointers and long-term store | Partial: short-term, long-term and entity memory, backends unverified |
+| Token efficiency controls | Partial: pattern choice sets call counts, vendor figures only | Unverified |
+| Self-hosting | Partial: library is MIT, self-hosted platform is Enterprise | Confirmed: open-source library, with optional commercial suite |
+| Configuration complexity | Unverified | Unverified |
+| Fit for intended architecture | Requires customisation: strongest control, most to build | Requires customisation: faster start, less control |
+
+The trade is plain. A framework gives me exact control over when the cheap decision model runs and what context each specialist sees, which is the thing the whole design depends on. It also means I write and maintain the Concierge, the memory layer and the interfaces myself. That is the cost the platforms are meant to remove, so the frameworks stay the fallback if no platform can enforce the routing rule.
+
 ## What still needs to be tested
 
 For Octop:
@@ -197,6 +222,12 @@ For OpenClaw and Hermes Agent:
 1. Can OpenClaw route on message intent, rather than only by channel binding?
 2. Does a local model drive OpenClaw's tool calls reliably on the native Ollama API, and does Octop's `/v1` preset suffer the same problem?
 3. Does Hermes Agent have a coordinator pattern, or would I be building one?
+
+For LangGraph and CrewAI:
+
+1. Can the open-source LangGraph library run a router pattern fully self-hosted, without the LangSmith platform?
+2. How much code is the Concierge, memory and channel layer, compared with configuring a platform?
+3. Does CrewAI's `manager_llm` work with a small local model, or does the manager need a stronger one to delegate reliably?
 
 For Paperclip:
 
@@ -220,7 +251,7 @@ I will publish the method and the numbers, including the unflattering ones. Unti
 
 This is provisional. Octop's host-and-team model matches the shape of my Concierge idea more directly, and its decision-model setting is the most promising lead for a cheap router. So I will trial it first. If it cannot satisfy the required architecture, particularly per-message routing and a single user-facing voice, Agent Zero is next.
 
-OpenClaw and Hermes Agent are the reserve. OpenClaw in particular has the single-Gateway shape and a thorough Ollama guide, so if both leading candidates fail, it is the next trial rather than a custom framework. I have not changed the order of the first two because of them.
+OpenClaw and Hermes Agent are the reserve. OpenClaw in particular has the single-Gateway shape and a thorough Ollama guide, so if both leading candidates fail, it is the next trial rather than a custom framework. I have not changed the order of the first two because of them. LangGraph is the fallback behind all four: if no platform can enforce the routing rule, a router built on it gives the most control, at the cost of writing the Concierge myself.
 
 Paperclip stays where it is. Its configuration works, and it may still be the right layer for task governance behind a Concierge. This is not a replacement story yet.
 
@@ -233,4 +264,6 @@ Neither Octop nor Agent Zero has passed the experiment. Follow-up notes will rep
 - [Agent Zero repository](https://github.com/agent0ai/agent-zero), [installation guide](https://www.agent-zero.ai/p/docs/installation/), [agent.py](https://github.com/agent0ai/agent-zero/blob/main/agent.py)
 - [OpenClaw repository](https://github.com/openclaw/openclaw), [multi-agent routing](https://docs.openclaw.ai/concepts/multi-agent), [Ollama provider](https://docs.openclaw.ai/providers/ollama)
 - [Hermes Agent repository](https://github.com/NousResearch/hermes-agent)
+- LangGraph: [repository](https://github.com/langchain-ai/langgraph), [multi-agent patterns](https://docs.langchain.com/oss/python/langchain/multi-agent), [persistence](https://docs.langchain.com/oss/python/langgraph/persistence), [Ollama integration](https://docs.langchain.com/oss/python/integrations/chat/ollama), [self-hosted LangSmith](https://docs.langchain.com/langsmith/self-hosted)
+- CrewAI: [repository](https://github.com/crewAIInc/crewAI), [crews](https://docs.crewai.com/en/concepts/crews), [LLM connections](https://docs.crewai.com/en/learn/llm-connections)
 - [Ollama: decision models and the `/v1/systemone` endpoint](https://ollama.com/blog/ollama-now-supports-jev-style-decision-models)
