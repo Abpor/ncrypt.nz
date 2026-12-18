@@ -1,5 +1,5 @@
 ---
-title: 'Installing Octop in a Locked-Down Proxmox LXC (and What Migrates In)'
+title: Installing Octop in a Locked-Down Proxmox LXC (and What Migrates In)
 slug: install-octop-locked-down-proxmox-lxc
 description: 'Installing the self-hosted Octop AI assistant in an unprivileged Proxmox LXC: the evdev build failure, a systemd service, a default-deny firewall, and migration options.'
 date: 2026-12-18
@@ -14,7 +14,7 @@ tags:
   - Self Hosting
   - Security
   - Firewall
-status: draft
+status: published
 ---
 
 *A build log, not a review. I installed Octop and contained it, then stopped before connecting a model provider or any chat channel. What I observed is labelled as observed. What I only read in the documentation is labelled as documented.*
