@@ -7,7 +7,8 @@
   <title>Lithotraq — Software License Tracking for Studios & Production Teams | nCrypt</title>
   <link rel="canonical" href="https://ncrypt.nz/lithotraq/" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css" />
 
   <!-- Open Graph -->
@@ -76,8 +77,6 @@
       --muted: #6a7a8a;
       --warn: #ffaa00;
       --danger: #ff4d6d;
-      --mono: 'DM Mono', monospace;
-      --display: 'Syne', sans-serif;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -86,7 +85,7 @@
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: var(--mono);
+      font-family: var(--type-font-mono);
       font-size: 15px;
       line-height: 1.7;
       overflow-x: hidden;
@@ -117,11 +116,11 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .nav-logo { font-family: var(--display); font-weight: 800; font-size: 1.1rem; color: var(--accent2); text-decoration: none; }
+    .nav-logo { font-family: var(--type-font-display); font-weight: 800; font-size: 1.1rem; color: var(--accent2); text-decoration: none; }
     .nav-logo span { color: var(--text); }
     .nav-back { font-size: 0.78rem; color: var(--muted); text-decoration: none; display: flex; align-items: center; gap: 0.4rem; transition: color 0.2s; }
     .nav-back:hover { color: var(--accent); }
-    .nav-cta { background: var(--accent); color: #000; font-family: var(--mono); font-size: 0.78rem; font-weight: 500; padding: 0.5rem 1.1rem; border-radius: 4px; text-decoration: none; transition: background 0.2s; }
+    .nav-cta { background: var(--accent); color: #000; font-family: var(--type-font-mono); font-size: 0.78rem; font-weight: 500; padding: 0.5rem 1.1rem; border-radius: 4px; text-decoration: none; transition: background 0.2s; }
     .nav-cta:hover { background: #00a8d8; }
 
     /* HERO */
@@ -149,7 +148,7 @@
     }
 
     h1 {
-      font-family: var(--display);
+      font-family: var(--type-font-display);
       font-weight: 800;
       font-size: clamp(2.2rem, 5vw, 3.8rem);
       line-height: 1.06;
@@ -188,7 +187,7 @@
     .btn-primary {
       display: inline-flex; align-items: center; gap: 0.5rem;
       background: var(--accent); color: #000;
-      font-family: var(--mono); font-weight: 500; font-size: 0.85rem; letter-spacing: 0.04em;
+      font-family: var(--type-font-mono); font-weight: 500; font-size: 0.85rem; letter-spacing: 0.04em;
       padding: 0.85rem 1.8rem; border-radius: 4px; text-decoration: none;
       transition: background 0.2s, transform 0.15s;
     }
@@ -197,7 +196,7 @@
     .btn-secondary {
       display: inline-flex; align-items: center; gap: 0.5rem;
       background: transparent; color: var(--text);
-      font-family: var(--mono); font-size: 0.85rem;
+      font-family: var(--type-font-mono); font-size: 0.85rem;
       padding: 0.85rem 1.8rem; border: 1px solid var(--border); border-radius: 4px; text-decoration: none;
       transition: border-color 0.2s, color 0.2s;
     }
@@ -260,7 +259,7 @@
     section { position: relative; z-index: 1; padding: 5rem 2.5rem; }
     .section-inner { max-width: 860px; margin: 0 auto; }
     .section-label { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.75rem; }
-    h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -0.025em; color: var(--text); margin-bottom: 0.75rem; }
+    h2 { font-family: var(--type-font-display); font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -0.025em; color: var(--text); margin-bottom: 0.75rem; }
     .section-sub { color: var(--muted); font-size: 0.9rem; max-width: 500px; margin-bottom: 2.5rem; line-height: 1.75; }
 
     /* FEATURES */
@@ -272,15 +271,15 @@
       padding: 1.5rem;
     }
     .feature-icon { font-size: 1.2rem; margin-bottom: 0.6rem; }
-    .feature-card h4 { font-family: var(--display); font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 0.4rem; }
+    .feature-card h4 { font-family: var(--type-font-display); font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 0.4rem; }
     .feature-card p { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
 
     /* HOW IT WORKS */
     .steps { display: flex; flex-direction: column; }
     .step { display: flex; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
     .step:last-child { border-bottom: none; }
-    .step-num { font-family: var(--display); font-size: 2.5rem; font-weight: 800; color: var(--border); flex-shrink: 0; width: 60px; line-height: 1; }
-    .step-content h3 { font-family: var(--display); font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.4rem; }
+    .step-num { font-family: var(--type-font-display); font-size: 2.5rem; font-weight: 800; color: var(--border); flex-shrink: 0; width: 60px; line-height: 1; }
+    .step-content h3 { font-family: var(--type-font-display); font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.4rem; }
     .step-content p { font-size: 0.83rem; color: var(--muted); line-height: 1.65; }
 
     /* PRICING */
@@ -296,14 +295,14 @@
     }
     .plan.featured { border-color: rgba(0,200,255,0.4); background: linear-gradient(135deg, rgba(0,200,255,0.05) 0%, var(--surface) 100%); }
     .plan-badge { position: absolute; top: -1px; right: 1.5rem; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; background: var(--accent); color: #000; padding: 0.2rem 0.6rem; border-radius: 0 0 4px 4px; font-weight: 500; }
-    .plan-name { font-family: var(--display); font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 0.3rem; }
-    .plan-price { font-family: var(--display); font-size: 2rem; font-weight: 800; color: var(--accent); margin-bottom: 0.2rem; }
+    .plan-name { font-family: var(--type-font-display); font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 0.3rem; }
+    .plan-price { font-family: var(--type-font-display); font-size: 2rem; font-weight: 800; color: var(--accent); margin-bottom: 0.2rem; }
     .plan-price span { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
     .plan-desc { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.55; }
     .plan-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
     .plan-features li { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.8rem; color: var(--muted); }
     .plan-features li::before { content: '✓'; color: var(--accent); flex-shrink: 0; margin-top: 0.05em; }
-    .plan-cta { display: block; text-align: center; margin-top: 1.5rem; padding: 0.7rem; background: transparent; border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 0.82rem; border-radius: 4px; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+    .plan-cta { display: block; text-align: center; margin-top: 1.5rem; padding: 0.7rem; background: transparent; border: 1px solid var(--border); color: var(--text); font-family: var(--type-font-mono); font-size: 0.82rem; border-radius: 4px; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
     .plan-cta:hover { border-color: var(--accent); color: var(--accent); }
     .plan.featured .plan-cta { background: var(--accent); border-color: var(--accent); color: #000; }
     .plan.featured .plan-cta:hover { background: #00a8d8; }
@@ -315,7 +314,7 @@
       border-radius: 8px;
       padding: 1.5rem 2rem;
     }
-    .addons h4 { font-family: var(--display); font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 1rem; }
+    .addons h4 { font-family: var(--type-font-display); font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 1rem; }
     .addon-list { display: flex; flex-direction: column; gap: 0.5rem; }
     .addon-item { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; color: var(--muted); }
     .addon-item i { color: var(--accent); width: 14px; }
@@ -330,7 +329,7 @@
     .contact-detail i { color: var(--accent); width: 16px; }
 
     footer { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 2rem 2.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-    .footer-logo { font-family: var(--display); font-weight: 800; color: var(--accent2); font-size: 1rem; text-decoration: none; }
+    .footer-logo { font-family: var(--type-font-display); font-weight: 800; color: var(--accent2); font-size: 1rem; text-decoration: none; }
     .footer-copy { font-size: 0.72rem; color: var(--muted); }
     .footer-links { display: flex; gap: 1.5rem; list-style: none; }
     .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.78rem; transition: color 0.2s; }
