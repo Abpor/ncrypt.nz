@@ -13,6 +13,7 @@ const CLEAN_ENV = { PATH: process.env.PATH, LANG: 'C', LC_ALL: 'C' };
 const REAL_SLUG = 'sandbox-windows-games-linux';
 // Second published article: operational guide that legitimately mentions .md/.sh/.env/home paths, so it is exempt from the first article's leak scans.
 const GUIDE_SLUG = 'self-host-automated-job-seeker-stack';
+const OCTOP_SLUG = 'install-octop-locked-down-proxmox-lxc';
 await mkdir(SCRATCH, { recursive: true });
 after(() => rm(SCRATCH, { recursive: true, force: true }));
 
@@ -274,10 +275,15 @@ test('committed production tree is clean and contains only the published article
   }
   const published = await publishedSlugs(path.join(ROOT, 'content/labs'));
   for (const file of texts) assert.deepEqual(leakViolations(file, published), [], file.name);
-  const markdownTextOccurrences = texts.flatMap((file) => [...file.text.matchAll(/\.md\b/g)].map((match) => ({ file: file.name, context: file.text.slice(Math.max(0, match.index - 90), match.index + 3) })));
-  assert.equal(markdownTextOccurrences.length, 1);
-  assert.equal(markdownTextOccurrences[0].file, `labs/${REAL_SLUG}/index.html`);
-  assert.match(markdownTextOccurrences[0].context, /https:\/\/github\.com\/containers\/bubblewrap\/blob\/main\/README\.md$/);
+  // Every .md mention outside the guide is listed exactly, so a leaked source path or draft filename still fails.
+  const markdownMentions = texts.flatMap((file) => [...file.text.matchAll(/[^\s"'<>]*\.md\b/g)].map((match) => `${file.name}: ${match[0]}`));
+  assert.deepEqual(markdownMentions, [
+    // Prose naming the agent memory files that Octop's migration carries over.
+    `labs/${OCTOP_SLUG}/index.html: AGENTS.md`,
+    `labs/${OCTOP_SLUG}/index.html: SOUL.md`,
+    `labs/${OCTOP_SLUG}/index.html: MEMORY.md`,
+    `labs/${REAL_SLUG}/index.html: https://github.com/containers/bubblewrap/blob/main/README.md`,
+  ]);
   for (const file of guideTexts) assert.doesNotMatch(file.text, /FIXTURE|template-fixture|long-form-stress|state-fixture|premium-audit|ghp_|github_pat_|PREVIEW – not published|noindex/i, file.name);
   const noindexAllowed = new Set(['labs/admin/index.html', '404.html', 'creatorops/index.html']);
   for (const file of texts) if (!noindexAllowed.has(file.name)) assert.doesNotMatch(file.text, /PREVIEW – not published|noindex/, file.name);
