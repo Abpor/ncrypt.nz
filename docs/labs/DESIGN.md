@@ -6,7 +6,7 @@ Labs is a calm technical field notebook for practitioners evaluating or implemen
 
 ## Tokens and ownership
 
-`labs/labs.css` is the runtime owner. It maps the homepage's established dark values: background `#080c0b`, surface `#0e1512`, accent `#00ffa0`, text `#e8f0ec`, and a contrast-adjusted Labs muted text `#91aa9f`. Syne is the restrained display face; a system sans stack carries long-form prose at 17px/1.7; DM Mono is reserved for metadata, code, and labels. There is no light theme.
+`labs/labs.css` is the runtime owner. It maps the homepage's established dark values: background `#080c0b`, surface `#0e1512`, accent `#00ffa0`, text `#e8f0ec`, and a contrast-adjusted Labs muted text `#91aa9f`. Space Grotesk is the restrained display face; a system sans stack carries long-form prose at 17px/1.7; DM Mono is reserved for metadata, code, and labels. There is no light theme.
 
 ## Layout and signature
 
