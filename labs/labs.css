@@ -8,7 +8,7 @@
   --text: #e8f0ec;
   --muted: #91aa9f;
   --code: #07100c;
-  --type-font-display: "Syne", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --type-font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --type-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --type-font-mono: "DM Mono", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   --type-size-display: clamp(2.2rem, 4.4vw, 4.2rem);
