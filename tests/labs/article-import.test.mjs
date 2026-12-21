@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, readFile, writeFile, readdir, stat } from 'node:fs/prom
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildLabs, parseFrontMatter } from '../../scripts/build-labs.mjs';
+import { ANALYTICS_HTML, buildLabs, parseFrontMatter } from '../../scripts/build-labs.mjs';
 import { checkArtifact } from '../../scripts/labs-ci-check.mjs';
 import { COMMITTED_ARTICLE_SLUG as SLUG, copyCommittedArticle } from './_article-fixture.mjs';
 
@@ -62,7 +62,8 @@ test('committed published article renders in production with current-source fide
   assert.match(html, /<meta property="og:type" content="article">/);
   assert.match(html, /<meta property="article:published_time" content="2026-12-02">/);
   assert.doesNotMatch(html, /noindex|PREVIEW – not published/);
-  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+  assert(html.includes(ANALYTICS_HTML));
+  const scripts = [...html.replace(ANALYTICS_HTML, '').matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 2); assert(scripts.every((script) => /type="application\/ld\+json"/.test(script[0])));
   const jsonLd = scripts.map((script) => JSON.parse(script[1]));
   assert.deepEqual(jsonLd.map((value) => value['@type']).sort(), ['BreadcrumbList', 'TechArticle']);
