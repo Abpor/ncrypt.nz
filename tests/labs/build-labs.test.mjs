@@ -82,7 +82,11 @@ test('analytics block is on published pages only, never in preview builds, and r
   const fixture = await setup(); await buildLabs({ ...fixture.options, preview: true });
   for (const name of ['published-note', 'draft-note']) assert(!(await readFile(path.join(fixture.out, `labs/${name}/index.html`), 'utf8')).includes('stats.ncrypt.nz'));
   assert.match(ANALYTICS_HTML, /src="https:\/\/stats\.ncrypt\.nz\/script\.js"/); assert.match(ANALYTICS_HTML, /data-domains="ncrypt\.nz"/);
-  assert.match(ANALYTICS_HTML, /data-do-not-track="true"/); assert.match(ANALYTICS_HTML, /umami\.track\("read"/);
+  assert(!ANALYTICS_HTML.includes('do-not-track'), 'Do Not Track is deliberately not honoured');
+  for (const name of ['read', 'scroll', 'outbound', 'copy']) assert.match(ANALYTICS_HTML, new RegExp(`trk\\("${name}"`));
+  assert.match(ANALYTICS_HTML, /localStorage\.setItem\(k,i\)/); assert.match(ANALYTICS_HTML, /distinctId:i/);
+  assert(!/location\.search|document\.cookie|\.search\b/.test(ANALYTICS_HTML), 'no query strings or cookies are read');
+  for (const script of ANALYTICS_HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);   // every inline script parses
   assert(!/(?:password|secret|api[_-]?key)/i.test(ANALYTICS_HTML));
 });
 

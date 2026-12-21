@@ -445,13 +445,23 @@ function footer() {
 // read back by the analytics collector in ncrypt-media-worker. Both ids are public by design (they sit in page source).
 export const ANALYTICS_HTML = '<script async defer src="https://app.visitortracking.com/assets/js/tracer.js"></script>'
   + '<script>function init_tracer(){try{if(typeof Tracer!=="function")return;new Tracer({websiteId:"d4232a2c-7f94-4ef8-9172-511d931576b1",async:true,debug:false});}catch(e){}}</script>'
-  + '<script defer src="https://stats.ncrypt.nz/script.js" data-website-id="b57fa803-44c8-41d0-add6-021f58e23f8b" data-domains="ncrypt.nz" data-do-not-track="true"></script>'
-  + '<script>(function(){var v=0,s=document.hidden?0:Date.now(),m=0;'
-  + 'addEventListener("scroll",function(){var h=document.documentElement,d=(scrollY+innerHeight)/h.scrollHeight;if(d>m)m=d;},{passive:true});'
-  + 'function send(){if(s){v+=Date.now()-s;s=0;}var t=Math.min(Math.round(v/1000),1800);if(t<3||!window.umami)return;v=0;'
-  + 'try{umami.track("read",{seconds:t,depth:Math.round(Math.min(m,1)*100)});}catch(e){}}'
+  // Returning-visitor id: a random id kept in this browser's localStorage and handed to Umami before it starts.
+  + '<script>(function(){try{var k="nc_vid",i=localStorage.getItem(k);if(!i){i=crypto.randomUUID();localStorage.setItem(k,i);}window.umamiConfig={distinctId:i};}catch(e){}})();</script>'
+  + '<script defer src="https://stats.ncrypt.nz/script.js" data-website-id="b57fa803-44c8-41d0-add6-021f58e23f8b" data-domains="ncrypt.nz"></script>'
+  // Events sent to Umami: read (visible seconds since the last report, every 15 s while visible and on leaving, plus the deepest
+  // scroll point), scroll (25/50/75/100% milestones, once each), outbound (link to another site, no query string) and copy.
+  + '<script>(function(){var v=0,s=document.hidden?0:Date.now(),m=0,hit={};'
+  + 'function trk(n,d){if(window.umami)try{umami.track(n,d);}catch(e){}}'
+  + 'function send(){if(s){v+=Date.now()-s;s=document.hidden?0:Date.now();}var t=Math.min(Math.round(v/1000),1800);if(t<3||!window.umami)return;v=0;'
+  + 'trk("read",{seconds:t,depth:Math.round(Math.min(m,1)*100)});}'
+  + 'addEventListener("scroll",function(){var h=document.documentElement,d=Math.min((scrollY+innerHeight)/h.scrollHeight,1);if(d>m)m=d;'
+  + '[25,50,75,100].forEach(function(x){if(d*100>=x&&!hit[x]){hit[x]=1;trk("scroll",{depth:x});}});},{passive:true});'
   + 'document.addEventListener("visibilitychange",function(){if(document.hidden)send();else s=Date.now();});'
-  + 'addEventListener("pagehide",send);})();</script>';
+  + 'setInterval(function(){if(!document.hidden)send();},15000);addEventListener("pagehide",send);'
+  + 'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");'
+  + 'if(a&&a.hostname&&a.hostname!==location.hostname)trk("outbound",{url:a.origin+a.pathname});},true);'
+  + 'document.addEventListener("copy",function(){var n=getSelection().anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);'
+  + 'trk("copy",{in:el&&el.closest("pre,code")?"code":"text"});});})();</script>';
 
 function pageShell({ title, description, canonical, body, meta = '', jsonLd = [], preview = false, feed = false, analytics = false }) {
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${preview ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" href="${escapeHtml(canonical)}"><meta property="og:site_name" content="nCrypt"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(canonical)}">${meta}<meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/labs/assets/labs.css">${feed ? '<link rel="alternate" type="application/atom+xml" title="nCrypt Labs" href="/labs/feed.xml">' : ''}${jsonLd.map((value) => `<script type="application/ld+json">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`).join('')}</head><body><a class="skip-link" href="#main">Skip to content</a>${preview ? '<div class="preview-banner" role="status">PREVIEW – not published</div>' : ''}${nav()}${body}${footer()}${analytics ? ANALYTICS_HTML : ''}</body></html>\n`;
