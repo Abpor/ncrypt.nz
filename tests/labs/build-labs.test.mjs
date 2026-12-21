@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, cp, readFile, writeFile, readdir, stat, rm } from 'node
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { authorSchema, buildLabs, parseFrontMatter, validateFrontMatter, renderMarkdown } from '../../scripts/build-labs.mjs';
+import { ANALYTICS_HTML, authorSchema, buildLabs, parseFrontMatter, validateFrontMatter, renderMarkdown } from '../../scripts/build-labs.mjs';
 import { LABS_SCHEMA, CMS_FIELD_NAMES } from '../../scripts/labs-schema.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -52,7 +52,9 @@ test('production includes only published content in pages, sitemap, feed, relate
   assert(!page.includes('Draft fixture note')); assert(!page.includes('Review fixture note')); assert(!page.includes('Unpublished fixture note'));
   const alt = '<link rel="alternate" type="application/atom+xml" title="nCrypt Labs" href="/labs/feed.xml">';
   assert(page.includes(alt)); assert((await readFile(path.join(fixture.out, 'labs/index.html'), 'utf8')).includes(alt));
-  assert.equal((page.match(/<script/g) || []).length, 2); assert(!/<script(?! type="application\/ld\+json")/.test(page));
+  assert(page.includes(ANALYTICS_HTML), 'published pages carry the analytics block exactly once'); assert.equal(page.split(ANALYTICS_HTML).length, 2);
+  const bare = page.replace(ANALYTICS_HTML, '');   // everything else must still be script-free apart from JSON-LD
+  assert.equal((bare.match(/<script/g) || []).length, 2); assert(!/<script(?! type="application\/ld\+json")/.test(bare));
   const jsonLd = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
   assert.deepEqual(jsonLd.find((value) => value['@type'] === 'TechArticle')?.author, { '@type': 'Person', name: 'Test Author' });
 });
@@ -74,6 +76,18 @@ test('long-form stress fixture qualifies hierarchy, metadata and bounded overflo
   assert((page.match(/class="code-block"/g) || []).length >= 3); assert.match(page, /<figure><img[^>]+><figcaption>TEST FIXTURE image caption<\/figcaption><\/figure>/);
   assert.match(page, /datePublished":"2026-02-10"/); assert.match(page, /dateModified":"2026-02-12"/);
   const css = await readFile(path.join(fixture.out, 'labs/assets/labs.css'), 'utf8'); assert.match(css, /\.table-scroll[^}]*overflow-x:\s*auto/s); assert.match(css, /pre[^}]*overflow-x:\s*auto/s);
+});
+
+test('analytics block is on published pages only, never in preview builds, and reports to the right hosts', async () => {
+  const fixture = await setup(); await buildLabs({ ...fixture.options, preview: true });
+  for (const name of ['published-note', 'draft-note']) assert(!(await readFile(path.join(fixture.out, `labs/${name}/index.html`), 'utf8')).includes('stats.ncrypt.nz'));
+  assert.match(ANALYTICS_HTML, /src="https:\/\/stats\.ncrypt\.nz\/script\.js"/); assert.match(ANALYTICS_HTML, /data-domains="ncrypt\.nz"/);
+  assert(!ANALYTICS_HTML.includes('do-not-track'), 'Do Not Track is deliberately not honoured');
+  for (const name of ['read', 'scroll', 'outbound', 'copy']) assert.match(ANALYTICS_HTML, new RegExp(`trk\\("${name}"`));
+  assert.match(ANALYTICS_HTML, /localStorage\.setItem\(k,i\)/); assert.match(ANALYTICS_HTML, /distinctId:i/);
+  assert(!/location\.search|document\.cookie|\.search\b/.test(ANALYTICS_HTML), 'no query strings or cookies are read');
+  for (const script of ANALYTICS_HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);   // every inline script parses
+  assert(!/(?:password|secret|api[_-]?key)/i.test(ANALYTICS_HTML));
 });
 
 test('preview renders every status with banner and noindex but keeps feed and sitemap published-only', async () => {
@@ -211,6 +225,6 @@ test('generated HTML has balanced structural tags and public articles have only 
       if (tag === 'article' && name === 'index.html') continue;
       assert.equal(opens, closes, `${name}: ${tag}`);
     }
-    for (const match of html.matchAll(/<script(?:\s+[^>]*)?>/g)) assert.match(match[0], /type="application\/ld\+json"/);
+    for (const match of html.replace(ANALYTICS_HTML, '').matchAll(/<script(?:\s+[^>]*)?>/g)) assert.match(match[0], /type="application\/ld\+json"/);
   }
 });

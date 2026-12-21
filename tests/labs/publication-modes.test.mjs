@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildLabs, renderMarkdown } from '../../scripts/build-labs.mjs';
+import { ANALYTICS_HTML, buildLabs, renderMarkdown } from '../../scripts/build-labs.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRATCH = path.join(ROOT, 'tests/.tmp-labs');
@@ -90,7 +90,7 @@ test('injection variants are escaped or rejected, including encoded URL tricks',
   for (const value of ['[x](javascript:alert(1))', '[x](data:text/html,bad)', '[x](java&#x73;cript:alert(1))']) assert.throws(() => renderMarkdown(value, ctx), /disallowed URL scheme|HTML entities/);
   const fixture = await setup(article().replace('title: State fixture', 'title: "<img onerror=alert(1)>"').replace('description: Lifecycle fixture for publication mode tests.', 'description: "Description <script>"'));
   await buildLabs(fixture.options); const html = await readFile(path.join(fixture.out, 'labs/state-fixture/index.html'), 'utf8');
-  assert(!html.includes('<img onerror')); assert(!html.includes('<script>')); assert(html.includes('&lt;img onerror=alert(1)&gt;'));
+  assert(!html.includes('<img onerror')); assert(!html.replace(ANALYTICS_HTML, '').includes('<script>')); assert(html.includes('&lt;img onerror=alert(1)&gt;'));
 });
 
 test('case and Unicode slug variants cannot bypass the filename and slug rules', async () => {
