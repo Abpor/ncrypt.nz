@@ -18,6 +18,7 @@ for path in \
   lithotraq \
   llm.txt \
   policyproof \
+  privacy \
   robots.txt \
   sitemap.xml \
   tools

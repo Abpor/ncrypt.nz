@@ -436,7 +436,7 @@ function nav() {
 }
 
 function footer() {
-  return `<footer><div><a class="brand" href="/">n<span>Crypt</span></a><ul><li><a href="https://creatorops.nz/">CreatorOps</a></li><li><a href="/policyproof/">PolicyProof</a></li><li><a href="/crossborder/">CrossBorder</a></li><li><a href="/lithotraq/">Lithotraq</a></li><li><a href="/tools/">Tools</a></li><li><a href="/labs/">Labs</a></li><li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://github.com/Abpor/" rel="noopener noreferrer">GitHub</a></li><li><a href="https://www.youtube.com/@ncryptnz" rel="noopener noreferrer">YouTube</a></li></ul><p>© 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p></div></footer>`;
+  return `<footer><div><a class="brand" href="/">n<span>Crypt</span></a><ul><li><a href="https://creatorops.nz/">CreatorOps</a></li><li><a href="/policyproof/">PolicyProof</a></li><li><a href="/crossborder/">CrossBorder</a></li><li><a href="/lithotraq/">Lithotraq</a></li><li><a href="/tools/">Tools</a></li><li><a href="/labs/">Labs</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://github.com/Abpor/" rel="noopener noreferrer">GitHub</a></li><li><a href="https://www.youtube.com/@ncryptnz" rel="noopener noreferrer">YouTube</a></li></ul><p>© 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p></div></footer>`;
 }
 
 // Analytics for published pages only (preview and branch builds never carry it). Three parts, all non-blocking:
