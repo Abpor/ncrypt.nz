@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks a commit that adds anything gitleaks recognises as a secret. Turn it on once per clone:
+#   git config core.hooksPath .githooks
+# The output is redacted, so a blocked secret is never printed. If gitleaks is not installed the commit is refused,
+# not silently allowed: a hook that quietly does nothing is worse than none.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so the secret scan cannot run. Install it, or commit with --no-verify on purpose." >&2
+  exit 1
+fi
+exec gitleaks protect --staged --redact --no-banner

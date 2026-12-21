@@ -1,0 +1,3 @@
+# False positives: a Labs article's curl example passes the key through an environment variable, not a real key.
+099e1f5ce9b6b241a54a8f3e60b6b577cab72662:content/labs/stripe-missed-webhook-recover-paid-order.md:curl-auth-user:69
+bc01dc8f71131912bf13b59eeedb797189fad1c2:content/labs/stripe-missed-webhook-recover-paid-order.md:curl-auth-user:69
