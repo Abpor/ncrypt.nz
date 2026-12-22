@@ -21,7 +21,7 @@ A homelab fails quietly. A drive wears out, a disk fills up, a service logs an e
 
 ## What Pulse is
 
-Pulse is a free tool for watching Proxmox. You install it somewhere on your network, then install agents on your Proxmox nodes. The agents report back to it, so one screen shows what virtual machines and containers are running, what they are doing, and whether any of them have alerts. The alerts are configurable.
+Pulse is a tool for watching Proxmox that is free to use, including commercially. You install it somewhere on your network, then install agents on your Proxmox nodes. The agents report back to it, so one screen shows what virtual machines and containers are running, what they are doing, and whether any of them have alerts. The alerts are configurable.
 
 **Observed:** all three nodes of my cluster were reporting in. I had not set up the Docker and hosts parts yet, and I had a Proxmox Backup Server running that I was not using at the time.
 
@@ -29,7 +29,7 @@ I was wary at first. The Proxmox community helper scripts make it easy to instal
 
 ## Finding one: a cheap boot drive wearing fast
 
-The first thing Pulse surfaced was drive wear. **Observed:** the 1 TB Crucial NVMe drive in my main node, the one that runs the production workload, showed roughly 18% of its health left. I had expected a different, cheaper Netac drive in the cluster to wear out first. The likely reason it did not is that this node writes far more than the others, because it does most of the work.
+The first thing Pulse surfaced was drive wear. **Observed:** the 1 TB Crucial NVMe drive in my main node, the one that runs the production workload, showed roughly 18% of its health left. I had expected a different, cheaper Netac drive in the cluster to wear out first. One reason it may have gone first is that this node writes far more than the others, because it does most of the work. I also suspect the Crucial drive was already heavily used, or just poor quality, before I bought it.
 
 In the video I called it a doomsday clock. Under a fifth of a drive's rated life left, on the host that runs everything, is not something to leave for later.
 
@@ -44,13 +44,13 @@ The lesson is that a consumer NVMe drive running a busy Proxmox host is a consum
 
 ## Finding two: an error I have not explained
 
-Proxmox was also logging a stream of repeated errors. I checked the services and timers running on the node and they looked fine, so I could not trace the cause. My guess, and it is only a guess, is that a task fired from inside Pulse triggers the lookup that generates them. **Unverified.** If you run Pulse and see the same pattern, check what it queries on the node.
+Pulse also showed a red alert for a stream of repeated errors coming from Proxmox. **Observed:** the alert message in Pulse. I checked the services and timers running on the node and they looked fine, so I could not trace the cause. My guess, and it is only a guess, is that a task fired from inside Pulse triggers the lookup that generates them. **Unverified.** If you run Pulse and see the same pattern, check what it queries on the node.
 
-Pulse also showed one guest whose disk keeps reaching its limit. I gave it a couple of extra gigabytes the day before, and by the next day it had grown to fill them. That is exactly the kind of near-problem a dashboard should catch.
+Pulse also showed one guest, the Pterodactyl Wings component, whose disk keeps reaching its limit. I gave it a couple of extra gigabytes the day before, and by the next day it had grown to fill them. That is exactly the kind of near-problem a dashboard should catch.
 
 ## The backup server I have not used yet
 
-Proxmox Backup Server is running on a small thin client. I have logged in and it works, but I have not used it for real backups yet. What I want is incremental backups of VMs and containers, saved to a share on my TrueNAS machine, with scheduling and snapshot management handled by the backup server, and ideally an off-site cloud copy as well. My understanding is that the backup server is best used to trigger Proxmox to take and restore backups. I am not certain how to set that up, so treat that as a plan, not a recipe.
+Proxmox Backup Server is running on a small thin client. I have logged in and it works, but I have not used it for real backups yet. What I want is incremental backups of VMs and containers, saved to a share on my TrueNAS machine, with sensible snapshot management, and ideally an off-site cloud copy as well. The backup schedule itself is set at the datacenter level in Proxmox VE, and the backup server is where the backups land and get managed. I have not set that up yet, so treat this as a plan, not a recipe.
 
 ## Memory sizing
 
@@ -64,8 +64,6 @@ Install the monitor before the hardware gets old, not after. If you buy cheap NV
 
 - **The wear figure.** "Roughly 18% health left" is the author's recollection, not read from the drive for this article. Check the SMART value (percentage used and available spare) on the drive and use the exact number. The video also says a figure was "only 12" the day before, which does not fit 18%, so leave that out unless you know what it measured.
 - **The cause of the error spam.** The Pulse theory is a guess, with nothing in the video to back it.
-- **The Pulse licence and who writes it.** The video title calls it free. I have not checked its licence, source or version.
-- **Which guest keeps filling its disk.** The transcript names it unclearly.
-- **The drive models.** "Crucial 1 TB" and "Netac" are as spoken. Check the exact models before naming them.
-- **Backup server behaviour.** My description of how Proxmox Backup Server fits is my own understanding, not tested.
+- **Backup server setup.** The backup schedule is set at the datacenter level in Proxmox VE, with the backup server as the destination. The author has not set this up yet, so nothing here has been tested.
+- **The drive suspicion.** "The Crucial may have been worn or poor quality when bought" is the author's suspicion, with no evidence behind it.
 - **The travel router idea.** Mentioned at the end of the video as a wish, not built, so it is left out of this article.
