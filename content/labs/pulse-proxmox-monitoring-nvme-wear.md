@@ -50,7 +50,7 @@ Pulse also showed one guest, the Pterodactyl Wings component, whose disk keeps r
 
 ## The backup server I have not used yet
 
-Proxmox Backup Server is running on a small thin client. I have logged in and it works, but I have not used it for real backups yet. What I want is incremental backups of VMs and containers, saved to a share on my TrueNAS machine, with scheduling and snapshot management handled by the backup server, and ideally an off-site cloud copy as well. My understanding is that the backup server is best used to trigger Proxmox to take and restore backups. I am not certain how to set that up, so treat that as a plan, not a recipe.
+Proxmox Backup Server is running on a small thin client. I have logged in and it works, but I have not used it for real backups yet. What I want is incremental backups of VMs and containers, saved to a share on my TrueNAS machine, with sensible snapshot management, and ideally an off-site cloud copy as well. The backup schedule itself is set at the datacenter level in Proxmox VE, and the backup server is where the backups land and get managed. I have not set that up yet, so treat this as a plan, not a recipe.
 
 ## Memory sizing
 
@@ -64,6 +64,6 @@ Install the monitor before the hardware gets old, not after. If you buy cheap NV
 
 - **The wear figure.** "Roughly 18% health left" is the author's recollection, not read from the drive for this article. Check the SMART value (percentage used and available spare) on the drive and use the exact number. The video also says a figure was "only 12" the day before, which does not fit 18%, so leave that out unless you know what it measured.
 - **The cause of the error spam.** The Pulse theory is a guess, with nothing in the video to back it.
-- **Backup server behaviour.** Proxmox Backup Server stores and manages backups, and I believe the backup schedule itself is normally set on the Proxmox side, with the backup server receiving the data and handling its own pruning and verification. Check this against the Proxmox documentation before you rely on the "backup server triggers backups" idea.
+- **Backup server setup.** The backup schedule is set at the datacenter level in Proxmox VE, with the backup server as the destination. The author has not set this up yet, so nothing here has been tested.
 - **The drive suspicion.** "The Crucial may have been worn or poor quality when bought" is the author's suspicion, with no evidence behind it.
 - **The travel router idea.** Mentioned at the end of the video as a wish, not built, so it is left out of this article.
