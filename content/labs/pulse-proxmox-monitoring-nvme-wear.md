@@ -29,9 +29,9 @@ I was wary at first. The Proxmox community helper scripts make it easy to instal
 
 ## Finding one: a cheap boot drive wearing fast
 
-The first thing Pulse surfaced was drive wear. **Observed:** the 1 TB Crucial NVMe drive in my main node, the one that runs the production workload, showed a low remaining-lifetime reading. I had expected a different, cheaper Netac drive in the cluster to wear out first. The likely reason it did not is that this node writes far more than the others, because it does most of the work.
+The first thing Pulse surfaced was drive wear. **Observed:** the 1 TB Crucial NVMe drive in my main node, the one that runs the production workload, showed roughly 18% of its health left. I had expected a different, cheaper Netac drive in the cluster to wear out first. The likely reason it did not is that this node writes far more than the others, because it does most of the work.
 
-I described the reading as a doomsday clock. In the video I said the figure was "only 12" the day before, so it was moving fast enough to notice from one day to the next.
+In the video I called it a doomsday clock. Under a fifth of a drive's rated life left, on the host that runs everything, is not something to leave for later.
 
 The practical consequences, from what I said in the video:
 
@@ -62,7 +62,7 @@ Install the monitor before the hardware gets old, not after. If you buy cheap NV
 
 ## Unverified, and to confirm before publishing
 
-- **The wear figure.** The video says "only 12" the day before. It does not say whether that is percent used or percent remaining. Read the actual SMART value on the drive and use that instead.
+- **The wear figure.** "Roughly 18% health left" is the author's recollection, not read from the drive for this article. Check the SMART value (percentage used and available spare) on the drive and use the exact number. The video also says a figure was "only 12" the day before, which does not fit 18%, so leave that out unless you know what it measured.
 - **The cause of the error spam.** The Pulse theory is a guess, with nothing in the video to back it.
 - **The Pulse licence and who writes it.** The video title calls it free. I have not checked its licence, source or version.
 - **Which guest keeps filling its disk.** The transcript names it unclearly.
