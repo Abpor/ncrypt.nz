@@ -25,7 +25,7 @@ test('omit_empty_optional_fields is nested under output', async () => {
   assert.match(config, /^output:\n  omit_empty_optional_fields: true\n  yaml:/m);
 });
 
-test('Sveltia backend config uses only documented 5.0.3 options and safe merge defaults', async () => {
+test('Sveltia backend config uses only documented options and safe merge defaults', async () => {
   const config = await readFile(path.join(ROOT, 'labs/admin/config.yml'), 'utf8');
   const backend = config.match(/^backend:\n((?:  .*\n)+)/m)?.[1];
   assert(backend, 'backend block is missing');
