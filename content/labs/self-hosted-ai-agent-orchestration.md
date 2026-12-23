@@ -2,7 +2,7 @@
 title: 'Beyond Paperclip: Finding the Right Architecture for a Self-Hosted AI Chief of Staff'
 slug: self-hosted-ai-agent-orchestration
 description: 'Paperclip vs Octop vs Agent Zero for self-hosted AI agent orchestration: a Concierge-first design, a local Ollama decision model, and the token tests still to run.'
-date: 2026-12-31
+date: 2026-12-30
 author: nCrypt Labs
 category: AI
 tags:
