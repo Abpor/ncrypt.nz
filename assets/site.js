@@ -35,8 +35,8 @@
 
   function track(name, params) {
     try {
-      if (typeof window.gtag === "function") {
-        window.gtag("event", name, Object.assign({}, attribution, params || {}, { page_path: window.location.pathname }));
+      if (window.umami) {
+        window.umami.track(name, Object.assign({}, attribution, params || {}, { page_path: window.location.pathname }));
       }
     } catch (e) {
       /* analytics must never block the page */

@@ -439,15 +439,10 @@ function footer() {
   return `<footer><div><a class="brand" href="/">n<span>Crypt</span></a><ul><li><a href="https://creatorops.nz/">CreatorOps</a></li><li><a href="/policyproof/">PolicyProof</a></li><li><a href="/crossborder/">CrossBorder</a></li><li><a href="/lithotraq/">Lithotraq</a></li><li><a href="/tools/">Tools</a></li><li><a href="/labs/">Labs</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://github.com/Abpor/" rel="noopener noreferrer">GitHub</a></li><li><a href="https://www.youtube.com/@ncryptnz" rel="noopener noreferrer">YouTube</a></li></ul><p>© 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p></div></footer>`;
 }
 
-// Analytics for published pages only (preview and branch builds never carry it). Three parts, all non-blocking:
-// VisitorTracking (existing site-wide traffic tool), Umami (cookieless, self-hosted) and a tiny reading-time report that
-// sends Umami a "read" event with the visible seconds since the last report and the deepest scroll point. The numbers are
-// read back by the analytics collector in ncrypt-media-worker. Both ids are public by design (they sit in page source).
-export const ANALYTICS_HTML = '<script async defer src="https://app.visitortracking.com/assets/js/tracer.js"></script>'
-  + '<script>function init_tracer(){try{if(typeof Tracer!=="function")return;new Tracer({websiteId:"d4232a2c-7f94-4ef8-9172-511d931576b1",async:true,debug:false});}catch(e){}}</script>'
-  // Returning-visitor id: a random id kept in this browser's localStorage and handed to Umami before it starts.
-  + '<script>(function(){try{var k="nc_vid",i=localStorage.getItem(k);if(!i){i=crypto.randomUUID();localStorage.setItem(k,i);}window.umamiConfig={distinctId:i};}catch(e){}})();</script>'
-  + '<script defer src="https://stats.ncrypt.nz/script.js" data-website-id="b57fa803-44c8-41d0-add6-021f58e23f8b" data-domains="ncrypt.nz"></script>'
+// Analytics for published pages only (preview and branch builds never carry it). The shared tags live in assets/trackers.js;
+// this adds a tiny reading-time report that sends Umami a "read" event with the visible seconds since the last report and the
+// deepest scroll point. The numbers are read back by the analytics collector in ncrypt-media-worker.
+export const ANALYTICS_HTML = '<script src="/assets/trackers.js" defer></script>'
   // Events sent to Umami: read (visible seconds since the last report, every 15 s while visible and on leaving, plus the deepest
   // scroll point), scroll (25/50/75/100% milestones, once each), outbound (link to another site, no query string) and copy.
   + '<script>(function(){var v=0,s=document.hidden?0:Date.now(),m=0,hit={};'
