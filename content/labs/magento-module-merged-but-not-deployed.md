@@ -2,7 +2,7 @@
 title: 'Merged Is Not Deployed: The Magento Module That Never Reached the Server'
 slug: magento-module-merged-but-not-deployed
 description: 'A Magento tracking module was in git and enabled in config.php, but the live shop returned 404 for it. How it was found, deployed safely and checked.'
-date: 2027-01-21
+date: 2027-01-05
 author: nCrypt Labs
 category: Reliability
 tags:

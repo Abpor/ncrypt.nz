@@ -2,7 +2,7 @@
 title: 'A Cursor Water Ripple and Gradient Effect in Plain JavaScript'
 slug: cursor-water-ripple-gradient-plain-javascript
 description: 'A canvas water ripple that flows around page elements, plus a gradient that follows the pointer. No libraries, and it backs off for touch and reduced motion.'
-date: 2027-02-23
+date: 2027-02-04
 author: nCrypt Labs
 category: Automation
 tags:

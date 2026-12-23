@@ -2,7 +2,7 @@
 title: 'What Microsoft Clarity Records About Your Visitors, and How to Stop It'
 slug: microsoft-clarity-session-recordings-ai-summaries
 description: 'Microsoft Clarity replays a visitor''s mouse, scrolls and clicks, then adds an AI summary of the session. What it showed on our own site, and how a visitor can block it.'
-date: 2027-02-04
+date: 2027-01-19
 author: nCrypt Labs
 category: Security
 tags:
