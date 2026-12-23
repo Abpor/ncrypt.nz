@@ -2,7 +2,7 @@
 title: 'Self-Hosted Umami Across Static HTML, Next.js and Magento'
 slug: self-hosted-umami-static-nextjs-magento
 description: 'Adding self-hosted Umami to static sites, a Next.js app and a Magento shop: what an audit found, how each was wired, and keeping sign-in tokens out of analytics.'
-date: 2027-01-28
+date: 2027-01-12
 author: nCrypt Labs
 category: Automation
 tags:
