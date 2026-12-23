@@ -2,7 +2,7 @@
 title: 'Rebuild, don''t clean: a hardened Magento 2.4.9 stack in Docker after a compromise'
 slug: rebuild-magento-after-compromise
 description: 'Why we rebuilt a compromised Magento store from scratch instead of cleaning it, plus the hardened Docker layout, patches and gotchas on Magento 2.4.9.'
-date: 2026-12-17
+date: 2027-01-12
 author: nCrypt Labs
 category: Security
 tags:

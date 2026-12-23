@@ -2,7 +2,7 @@
 title: 'Self-Hosting a Social Analytics Stack for YouTube, Meta and TikTok: A Build Log'
 slug: self-hosted-social-analytics-youtube-meta-tiktok
 description: 'A small self-hosted analytics pipeline: SQLite, YouTube and Meta collectors, short-link clicks, a TikTok CSV drop and a read-only dashboard. What worked, and what is unproven.'
-date: 2026-12-21
+date: 2027-02-18
 author: nCrypt Labs
 category: Automation
 tags:

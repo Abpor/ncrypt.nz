@@ -2,7 +2,7 @@
 title: 'Recovering a paid Stripe order after a missed webhook'
 slug: stripe-missed-webhook-recover-paid-order
 description: 'A customer paid, Stripe says complete, your database says pending. Here''s how to recover a paid order safely with a reconcile job, not a webhook replay.'
-date: 2026-12-24
+date: 2027-01-14
 author: nCrypt Labs
 category: Reliability
 tags:

@@ -2,7 +2,7 @@
 title: 'Do Not Let a Small Chat Model Create Your Work: A Local Router With Forced JSON'
 slug: local-model-intake-router-forced-json
 description: 'A local 14B model got the create-issue tool call right only 44% of the time and invented an issue number. Forcing JSON with a schema and letting code act fixed it.'
-date: 2026-12-20
+date: 2027-02-16
 author: nCrypt Labs
 category: AI
 tags:
