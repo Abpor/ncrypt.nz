@@ -1,6 +1,6 @@
 # Sveltia CMS operations
 
-The committed `/labs/admin/` route is a pinned Sveltia 5.0.3 editor shell. It has no embedded token or secret. The build remains authoritative: CMS validation is guidance, while schema, content safety, link/media checks, and publication status are enforced offline.
+The committed `/labs/admin/` route is a pinned Sveltia 5.18.0 editor shell. Bundle-verification notes below that name 5.0.3 were not re-verified for 5.18.0. It has no embedded token or secret. The build remains authoritative: CMS validation is guidance, while schema, content safety, link/media checks, and publication status are enforced offline.
 
 See the [D2A CMS audit](./D2A-CMS-AUDIT.md) for the 2026-12-02 findings and the corrected `output.omit_empty_optional_fields` location.
 

@@ -7,7 +7,7 @@ The Stage A record is preserved verbatim in [STAGE-A.md](STAGE-A.md). Stage B ad
 - Articles are Markdown plus a deliberately small YAML subset in `content/labs/`. `scripts/build-labs.mjs` validates and renders them into the existing `public/` artifact after the established allowlist copy. Sources are never deployed.
 - The renderer has zero package dependencies because both Codex and production builds must be able to run offline. It uses only Node 24 standard-library modules. If networked, lockfile-backed builds become acceptable later, the upgrade path is `markdown-it` for parsing and Shiki for highlighting, with this validation and URL policy retained as the boundary.
 - Pages CMS self-hosting requires PostgreSQL. Its hosted version does not require nCrypt to operate PostgreSQL, but the hosted third party still holds a GitHub App with repository access. It remains rejected for this stage.
-- Sveltia CMS is pinned to 5.0.3. The source config and shell are local-first. An auth Worker is a later activation option, not assumed mandatory and not created here.
+- Sveltia CMS is pinned to 5.18.0. The source config and shell are local-first. An auth Worker is a later activation option, not assumed mandatory and not created here.
 - Production is a build with no preview flag, no non-main branch variable, and no `LABS_ENV=preview`. It emits only `published`. Any non-main branch build banners and noindexes every visible Labs page and omits the Labs feed and all Labs sitemap URLs. `LABS_PREVIEW=1` additionally renders editorial states and is refused on `main` or with `LABS_ENV=production`. `--expect-published <slug>` is the release/PR status gate.
 
 ## Supported source subsets
