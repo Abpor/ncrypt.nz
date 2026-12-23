@@ -2,7 +2,7 @@
 title: 'What does your Docker backup actually protect? A compose persistence audit'
 slug: docker-compose-backup-persistence-audit
 description: 'Your Docker backup job says green. But does it include the volumes, bind mounts, databases and secrets? A compose persistence audit and a real restore test.'
-date: 2026-12-29
+date: 2027-01-26
 author: nCrypt Labs
 category: Reliability
 tags:
