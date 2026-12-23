@@ -11,7 +11,7 @@ tags:
   - Incident Response
   - Hardening
   - Ecommerce
-status: draft
+status: published
 ---
 
 ## Setup
