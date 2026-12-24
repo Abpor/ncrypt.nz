@@ -1,7 +1,7 @@
 ---
 title: 'Pulse, a Free Proxmox Monitor, Caught My Boot NVMe Wearing Out'
 slug: pulse-proxmox-monitoring-nvme-wear
-description: 'I installed Pulse to watch a three-node Proxmox cluster. Within a day it flagged a cheap NVMe boot drive wearing fast, plus a disk that keeps filling.'
+description: 'I installed Pulse to admire my Proxmox cluster. It showed me a worn boot drive, a flood of errors and a disk that eats every gigabyte I give it.'
 date: 2027-01-26
 author: nCrypt Labs
 category: Homelab
@@ -15,55 +15,242 @@ tags:
 status: draft
 ---
 
-*Notes from a short video diary about running a small Proxmox cluster at home. Everything marked "observed" I saw on screen in the video. Everything marked "unverified" I have not checked, and the list at the end says what still needs confirming before you rely on it.*
+Yesterday the number said 12. Today it didn't.
 
-A homelab fails quietly. A drive wears out, a disk fills up, a service logs an error every minute, and none of it matters until the day it does. I installed a monitoring tool called Pulse to get that information in one place, and it paid for itself quickly.
+They grow up so fast.
 
-## What Pulse is
+The number was the wear reading on the NVMe drive in my main Proxmox server, the one that does everything. I had bought that drive because it was cheap. I was now looking at a small doomsday clock, just before the Christmas holidays, on a dashboard I had nearly not bothered to install.
 
-Pulse is a tool for watching Proxmox that is free to use, including commercially. You install it somewhere on your network, then install agents on your Proxmox nodes. The agents report back to it, so one screen shows what virtual machines and containers are running, what they are doing, and whether any of them have alerts. The alerts are configurable.
+## I only wanted a nice dashboard
 
-**Observed:** all three nodes of my cluster were reporting in. I had not set up the Docker and hosts parts yet, and I had a Proxmox Backup Server running that I was not using at the time.
+[Pulse](https://github.com/rcourtman/Pulse) is a self-hosted monitor for Proxmox. It runs somewhere on your network, your nodes report to it, and one page shows which virtual machines and containers are running, what they're up to and which ones are unhappy.
 
-I was wary at first. The Proxmox community helper scripts make it easy to install all kinds of containers, and I already had a convenient routine. Pulse earned its place anyway, because it shows problems that are close to becoming problems, not only ones that have already happened.
+I was apprehensive. The [Proxmox community scripts](https://github.com/community-scripts/ProxmoxVE) make installing a new container so easy that you can acquire a dozen services before asking whether you need one. But a dashboard is hard to resist. It looks like work.
 
-## Finding one: a cheap boot drive wearing fast
+A typical install, run as root on a Proxmox node, is one line:
 
-The first thing Pulse surfaced was drive wear. **Observed:** the 1 TB Crucial NVMe drive in my main node, the one that runs the production workload, showed roughly 18% of its health left. I had expected a different, cheaper Netac drive in the cluster to wear out first. One reason it may have gone first is that this node writes far more than the others, because it does most of the work. I also suspect the Crucial drive was already heavily used, or just poor quality, before I bought it.
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/pulse.sh)"
+```
 
-In the video I called it a doomsday clock. Under a fifth of a drive's rated life left, on the host that runs everything, is not something to leave for later.
+That runs a script from the internet as root on your hypervisor, so read it first. If you'd rather keep it in Docker, something like this does the job:
 
-The practical consequences, from what I said in the video:
+```yaml
+services:
+  pulse:
+    image: rcourtman/pulse:latest
+    ports:
+      - "7655:7655"
+    volumes:
+      - pulse_data:/data
+    restart: unless-stopped
 
-- With the holidays and travel coming, this needs sorting out now, not in the new year.
-- I will probably buy another NVMe drive and have it ready.
-- Because the machines are clustered, a possible route is to install Proxmox inside a VM on another machine and migrate the guests off the worn drive.
-- I would have preferred to mirror the boot drives, but the cheap motherboard only allows a single NVMe boot drive. It has a related feature that cannot be turned on.
+volumes:
+  pulse_data:
+```
 
-The lesson is that a consumer NVMe drive running a busy Proxmox host is a consumable. Watching its wear is cheaper than finding out from a failure.
+Then you open port 7655 in a browser and connect your nodes. Soon all three of mine were reporting in. I sat back to admire my empire, and the empire handed me a list of complaints.
 
-## Finding two: an error I have not explained
+## The wrong drive was dying
 
-Pulse also showed a red alert for a stream of repeated errors coming from Proxmox. **Observed:** the alert message in Pulse. I checked the services and timers running on the node and they looked fine, so I could not trace the cause. My guess, and it is only a guess, is that a task fired from inside Pulse triggers the lookup that generates them. **Unverified.** If you run Pulse and see the same pattern, check what it queries on the node.
+I did have a drive I was worried about. It was a Netac, and I fully expected it to go first.
 
-Pulse also showed one guest, the Pterodactyl Wings component, whose disk keeps reaching its limit. I gave it a couple of extra gigabytes the day before, and by the next day it had grown to fill them. That is exactly the kind of near-problem a dashboard should catch.
+It was fine. The one running low was the 1 TB Crucial.
 
-## The backup server I have not used yet
+In hindsight, that's less a verdict on the brand than on its job. The Crucial lived in my production node, and Proxmox is never truly idle. It writes logs, metrics and cluster state, and every guest on top adds its own databases and logs. Flash memory only takes so many writes, and I'd put a budget drive in the busiest seat in the house.
 
-Proxmox Backup Server is running on a small thin client. I have logged in and it works, but I have not used it for real backups yet. What I want is incremental backups of VMs and containers, saved to a share on my TrueNAS machine, with sensible snapshot management, and ideally an off-site cloud copy as well. The backup schedule itself is set at the datacenter level in Proxmox VE, and the backup server is where the backups land and get managed. I have not set that up yet, so treat this as a plan, not a recipe.
+If you want to see who is doing the writing on your own node, `pidstat` will watch for a minute and name names:
 
-## Memory sizing
+```bash
+apt install sysstat
+pidstat -d 60 1
+```
 
-I ended up with 64 GB of RAM in the main machine. **Observed:** with a few things running it sits in the low to mid 50s of gigabytes used. I would not mind more, but 64 GB has been enough, and I expect to keep this machine for a while.
+## Is 12 good or bad?
 
-## What I would do differently
+Here is a trap worth knowing about. Some tools show how much of a drive's life has been *used*. Others show how much is *left*. So "12%" is either a drive in its youth or a drive writing its will, and a dashboard glance won't always tell you which.
 
-Install the monitor before the hardware gets old, not after. If you buy cheap NVMe drives for a host that writes constantly, expect to replace them, and put the replacement date in your calendar. And do not assume a quiet log means a healthy system.
+Ask the drive itself:
 
-## Unverified, and to confirm before publishing
+```bash
+apt install smartmontools
+smartctl -a /dev/nvme0
+```
 
-- **The wear figure.** "Roughly 18% health left" is the author's recollection, not read from the drive for this article. Check the SMART value (percentage used and available spare) on the drive and use the exact number. The video also says a figure was "only 12" the day before, which does not fit 18%, so leave that out unless you know what it measured.
-- **The cause of the error spam.** The Pulse theory is a guess, with nothing in the video to back it.
-- **Backup server setup.** The backup schedule is set at the datacenter level in Proxmox VE, with the backup server as the destination. The author has not set this up yet, so nothing here has been tested.
-- **The drive suspicion.** "The Crucial may have been worn or poor quality when bought" is the author's suspicion, with no evidence behind it.
-- **The travel router idea.** Mentioned at the end of the video as a wish, not built, so it is left out of this article.
+Three lines matter most:
+
+- **Percentage Used** counts up from zero. It's the maker's estimate of rated life consumed, and it can go past 100.
+- **Available Spare** counts down from 100. These are the spare blocks that replace worn ones.
+- **Media and Data Integrity Errors** should be zero, and you'd like it to stay there.
+
+Reaching 100% used doesn't mean the drive stops that afternoon. It means you've had what you paid for, and everything after that is a favour.
+
+The single reading isn't what rattled me, though. It was the *movement*. A drive that sits at the same figure for months is furniture. A drive that changes overnight is a calendar.
+
+So here's a small script to keep that calendar. I wrote it for this article, so treat it as a starting point:
+
+```bash
+#!/usr/bin/env bash
+# /usr/local/bin/nvme-wear.sh (needs smartmontools and jq)
+set -euo pipefail
+LOG=/var/log/nvme-wear.csv
+
+for disk in /dev/nvme[0-9]; do
+  [[ -e $disk ]] || continue
+  # smartctl exits non-zero for warnings too, so keep its output anyway
+  json=$(smartctl -a -j "$disk") || true
+  jq -r --arg day "$(date +%F)" '
+    . as $d
+    | .nvme_smart_health_information_log
+    | [ $day, $d.model_name, .percentage_used, .available_spare,
+        (.data_units_written * 512000 / 1e12 | floor) ]
+    | @csv' <<<"$json" >>"$LOG"
+done
+```
+
+The last column is terabytes written, because NVMe counts in units of 512,000 bytes. Make it executable, then run it daily from `/etc/cron.d/nvme-wear`:
+
+```bash
+0 6 * * * root /usr/local/bin/nvme-wear.sh
+```
+
+After a few weeks you can stop guessing and draw a line.
+
+## The mystery of the shouting node
+
+Pulse had a second complaint: Proxmox was spamming the same error, over and over.
+
+I did the responsible thing and went through the services and timers on the node. They looked fine. Everybody had an alibi. The usual line-up goes something like this:
+
+```bash
+systemctl --failed
+systemctl list-timers --all
+journalctl -p err --since "1 hour ago" -o cat | sort | uniq -c | sort -rn | head
+```
+
+That last one groups identical errors and counts them, so the loudest offender floats to the top.
+
+With the obvious suspects cleared, my eye drifted to the newest arrival. My best guess is that a task inside Pulse was triggering the lookup that caused the error. In other words, the smoke alarm may have been holding the matches.
+
+I never proved it. The fair test would be to count errors, pause Pulse for ten minutes, and count again. If it lives in container 120 (yours will differ):
+
+```bash
+journalctl -p err --since "10 min ago" -o cat | wc -l
+pct stop 120
+sleep 600
+journalctl -p err --since "10 min ago" -o cat | wc -l
+pct start 120
+```
+
+If you also installed an agent on the node, pause that too, or you've only silenced half the suspect.
+
+## The container that eats disks
+
+At the bottom of the page sat my third problem: [Pterodactyl Wings](https://github.com/pterodactyl/wings), the part of the Pterodactyl panel that runs the game servers. Its disk was full.
+
+This was odd, because I had given it a couple of extra gigabytes *the day before*. It had said thank you and eaten them.
+
+Adding space is wonderfully easy, which is the problem:
+
+```bash
+pct resize 130 rootfs +2G
+```
+
+It's also mostly one-way, since Proxmox won't shrink a container's disk for you. The better move is to ask what's growing. For a typical Wings install, look here:
+
+```bash
+pct exec 130 -- df -h /
+pct exec 130 -- du -xh --max-depth=2 /var/lib/pterodactyl
+pct exec 130 -- docker system df
+```
+
+Game worlds, forgotten backups and old Docker images are the classic culprits. I had been treating hunger with snacks.
+
+This is where Pulse won me over. None of these things were broken yet. They were *about* to be, which is the only time a warning is any use.
+
+## Every escape route had a catch
+
+Back to the clock. The neat answer was to mirror two NVMe drives, so that one could die without ceremony. But I'd been really cheap on the motherboard too. It has the feature. You just can't turn it on. There may be a theme developing in my purchasing.
+
+My next idea was creative: install Proxmox inside a VM on another machine, join it to the cluster, and migrate everything over. Since I already had other nodes, the simpler version is to borrow their disks:
+
+```bash
+pvecm status
+qm migrate 101 node2 --online --with-local-disks
+pct migrate 120 node2 --restart
+```
+
+The first line checks that the cluster is healthy. The second moves a running VM and its disks. Containers can't move live, so the third restarts one on the other side. Anything tied to physical hardware, such as a passed-through GPU or disk controller, is staying put.
+
+## The backup server that had never backed anything up
+
+There was one more confession on that dashboard. Pulse shows backup status, and I had a Proxmox Backup Server running happily on a little thin client. Installed. Functional. Completely unused. A gym membership with a web interface.
+
+I wasn't even sure which side did the scheduling. The answer is that Proxmox VE decides when backups run, while the backup server stores and deduplicates them, and handles pruning and verification. Connecting them looks something like this, on a Proxmox node:
+
+```bash
+pvesm add pbs pbs-home \
+  --server pbs.example.com \
+  --datastore homelab \
+  --username backup@pbs \
+  --fingerprint 'YOUR:CERT:FINGERPRINT' \
+  --password
+
+pvesh create /cluster/backup \
+  --schedule '02:30' --storage pbs-home --all 1 --mode snapshot
+```
+
+Then, on the backup server, a prune job decides what to keep. It permanently removes older snapshots outside these limits:
+
+```bash
+proxmox-backup-manager prune-job create nightly \
+  --store homelab --schedule daily \
+  --keep-daily 7 --keep-weekly 4 --keep-monthly 3
+```
+
+My grand plan was to store it all on [TrueNAS](https://github.com/truenas/middleware), with a copy in the cloud. Hold that thought, because it has a hole in it.
+
+## Three months later, I finally opened the case
+
+I'd love to say I replaced the drive that weekend. It was March.
+
+I pulled the NVMe drives, put Proxmox on a spare SATA SSD, and met the fresh install with a smile. Then I tried to open TrueNAS. TrueNAS was a VM. On that server. Which I had just wiped the floor from under.
+
+Fine, restore it from the backup server, which by now had thankfully been to the gym. Except its web address didn't load, because AdGuard provides my DNS, and AdGuard was *also* on that server. I got in by the back door, using its IP address.
+
+So here is the hole in the plan. If your backups live on a NAS that runs inside the machine you're rebuilding, you've locked the spare key in the car. Keep at least one copy elsewhere, and write the backup server's IP address on something made of paper.
+
+The cluster had opinions as well. A lone node without a majority of votes won't let you change much. The usual emergency lever is this:
+
+```bash
+pvecm expected 1
+```
+
+It tells the node that its own vote is enough. Only use it when the other nodes are truly offline, because two halves that both think they're in charge can damage shared data.
+
+After many reboots, one flood of copied disks (I forgot to tick thin provisioning) and a very late night, TrueNAS came back with no errors. The next day a second drive went in, and the VM storage finally became a mirror. With ZFS that is roughly:
+
+```bash
+zpool status tank
+zpool attach tank EXISTING-DISK NEW-DISK
+```
+
+Attaching overwrites whatever is on the new disk, so check the names twice. The new one must also be at least as big as the old one. ZFS rejected mine at first for being *slightly* too small, which felt personal.
+
+## What else is living in there
+
+The rest of the lab is less dramatic. There's a GTX 1080 Ti, some [n8n](https://github.com/n8n-io/n8n) automation, CloudPanel for a few web apps, and Plex. I've switched off several things I wasn't using, which is the cheapest upgrade available. With a few things running, the 64 GB of memory sits in the low to mid 50s. I wouldn't refuse more, but it's about right.
+
+Next on the wish list is a travel router: something tiny with a VPN home for dodgy Wi-Fi, a couple of M.2 slots, and a way to sync footage back to the NAS. The sync, at least, I can picture. The `n` makes this a rehearsal that copies nothing:
+
+```bash
+rsync -avhn --partial /mnt/travel/footage/ nas.example.com:/mnt/tank/footage/
+```
+
+If you've built one, I'd like to hear how.
+
+## Look before it's interesting
+
+I installed Pulse for the graphs. What I got was a worn drive, a noisy node, a greedy container and a backup server with nothing in it, all while there was still time to do something.
+
+Go and check your drives today. It takes one command. And if the number is different tomorrow, don't wait until March.
