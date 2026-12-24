@@ -1,29 +1,34 @@
 ---
-title: 'Beyond Paperclip: Finding the Right Architecture for a Self-Hosted AI Chief of Staff'
+title: 'Beyond Paperclip: Why I Moved to ItsAPlan for AI Agent Orchestration'
 slug: self-hosted-ai-agent-orchestration
-description: 'Paperclip vs Octop vs Agent Zero for self-hosted AI agent orchestration: a Concierge-first design, a local Ollama decision model, and the token tests still to run.'
+description: 'ItsAPlan has replaced Paperclip as my AI agent orchestration layer. Why deterministic automations use fewer tokens, plus how Octop, Agent Zero and others compare.'
 date: 2026-12-31
 author: nCrypt Labs
 category: AI
 tags:
   - AI Agents
   - Orchestration
+  - ItsAPlan
+  - Paperclip
   - Octop
   - Agent Zero
-  - Paperclip
   - Ollama
   - Local AI
   - Homelab
 status: draft
 ---
 
-*An investigation, not a verdict. Nothing here has passed the experiment yet.*
-
 I want one intelligence that sits across my personal life, my businesses, my infrastructure, my research and my projects. Something closer to a chief of staff than a chatbot. It should remember, delegate, and tell me what happened without making me manage a swarm of agents.
 
-Paperclip was where I started. This article documents what I learned from it, what I actually need, and why two other projects, Octop and Agent Zero, are next in line for a real trial. A second pass found two close relatives worth keeping on the shortlist, OpenClaw and Hermes Agent, so the comparison covers five platforms. Because the honest alternative to adopting a platform is building on a framework, two of those, LangGraph and CrewAI, get a shorter comparison of their own. Self-hosted AI agent orchestration is a young field, so I have tried to keep four things apart throughout: what the products verifiably do, what I require, what I have observed, and what I only suspect.
+Paperclip was where I started. It is not where I ended up: **ItsAPlan has now completely replaced it.**
 
-**The short version:** I will trial Octop first and Agent Zero second. Neither has been tested against my architecture yet. This is the plan and the reasoning, not a result.
+**The short version:**
+
+- **ItsAPlan is markedly more effective with tokens** in my use. That is my experience of running both, not a controlled benchmark.
+- **Paperclip is more holistic out of the box.** You get a whole company model on day one.
+- **ItsAPlan asks you to build the framework yourself.** Do that, with deterministic automations, and the result can be far more streamlined. It works best as the working system you orchestrate across.
+
+This article covers why I moved, the architecture I am building towards, and the alternatives I researched: Octop, Agent Zero, OpenClaw and Hermes Agent, plus LangGraph and CrewAI as the build-it-yourself route. I have not trialled those six. What I say about them comes from their documentation and source.
 
 ## The problem with building an AI organisation
 
@@ -35,15 +40,44 @@ Every agent carries its own system prompt. Every delegation copies some context 
 
 Paperclip's [README](https://github.com/paperclipai/paperclip) describes it as open-source orchestration for teams of AI agents: "If OpenClaw is an employee, Paperclip is the company." Agents have a reporting line, a title and a job description. Work is ticket-based. Tasks link to projects and goals, and run history stays attached. Budgets can be set per company, agent and project. It orchestrates existing runtimes such as Claude Code, Codex, Gemini CLI and OpenCode, plus HTTP bots, rather than replacing them. It is MIT licensed and self-hosted.
 
-That is a strong foundation, and it is why I started there. I built a real configuration on it, including the [sandboxed job-search agent](/labs/self-host-automated-job-seeker-stack/) described in an earlier note. The infrastructure and configuration I have are not going away.
+That is a strong foundation. I built a real configuration on it, including the [sandboxed job-search agent](/labs/self-host-automated-job-seeker-stack/) described in an earlier note.
 
-Two characteristics shaped this investigation. First, agents run when woken by assigned work, follow-up messages or configured schedules, and optional timer heartbeats let them check for work periodically. That is sensible for a company simulation. It is a cost to watch if you want a lean personal system. Second, the unit is the organisation: roles, tickets, approvals. That is excellent for governance and less obviously suited to a single conversational front door.
+Two characteristics pushed me to look further:
 
-> **Observation, not a benchmark.** In an earlier Paperclip workload I saw roughly 487,000 reported tokens across three visible runs. That is a single anecdotal data point, taken without controlled conditions. I am not using it to claim Paperclip is inefficient. It is the reason I started asking questions about overhead.
+- **How agents wake.** They run when woken by assigned work, follow-up messages or configured schedules, and optional timer heartbeats let them check for work periodically. That is sensible for a company simulation. It is a cost to watch if you want a lean personal system.
+- **What the unit is.** Paperclip is built around the organisation: roles, tickets, approvals. That is excellent for governance and less obviously suited to a single conversational front door.
+
+> **Observation, not a benchmark.** In an earlier Paperclip workload I saw roughly 487,000 reported tokens across three visible runs. That is a single data point, taken without controlled conditions. It is the reason I started asking questions about overhead.
+
+## Why ItsAPlan replaced it
+
+The two tools start from opposite ends. Paperclip hands you a complete organisation and you work within it. ItsAPlan gives you a working system, and you build the framework you need on top.
+
+| | Paperclip | ItsAPlan |
+| --- | --- | --- |
+| Out of the box | More holistic: org chart, roles, tickets, budgets | Less complete: you build the framework |
+| Token consumption | Heavier in my use | Markedly more effective in my use |
+| Where the streamlining comes from | Tuning the organisation you are given | Deterministic automations you define |
+| Best suited to | A ready-made company of agents | A working system to orchestrate across |
+| Status here | Fully replaced | In use |
+
+### Deterministic automations
+
+A deterministic automation follows a fixed rule: when this happens, do that. The rule itself needs no model to decide what comes next.
+
+That matters because much of orchestration is not a reasoning problem. If a step always follows another step, asking a model to work that out each time pays for an answer you already have. Put the predictable steps in automations, and keep model calls for the work that needs judgement.
+
+### A working system to orchestrate across
+
+The other half is where the work lives. I use ItsAPlan as the working system itself, with orchestration running across it, rather than as a simulated company with work passing through it. The task becomes the unit of design, which is the change I was looking for.
+
+### The trade-off
+
+This is not a free win. Paperclip gives you more on the first day, and if a ready-made agent organisation is what you want, that counts for a lot. With ItsAPlan the efficiency depends on the framework and automations you put in place. You do more of the design, and you get a leaner system in return.
 
 ## What I actually want: one Concierge, many specialists
 
-This section is my requirement, not a description of any product. The system does not exist yet in this form.
+This section is my target design, not a description of ItsAPlan or any other product.
 
 I do not want several independent agents each receiving my messages, each deciding for themselves what to do, and each polling for work. I want one user-facing identity, the Concierge, and a controlled path behind it.
 
@@ -88,7 +122,9 @@ Potential specialist domains:
 
 Persistent memory should survive across all of this, without every specialist receiving a full copy of everything the Concierge knows.
 
-The design principle is simple: **use the smallest appropriate model for each stage, and invoke expensive or specialised reasoning only when the task warrants it.** A greeting should not wake a large reasoning model. A request to review a firewall change should.
+The design principle: **use the smallest appropriate model for each stage, and invoke expensive or specialised reasoning only when the task warrants it.** A greeting should not wake a large reasoning model. A request to review a firewall change should.
+
+Deterministic automations take that one step further. For a step with a fixed rule, the smallest appropriate model is no model at all.
 
 ## Why token efficiency changes the architecture
 
@@ -101,9 +137,18 @@ I am not chasing a smaller bill for its own sake. Token behaviour is an architec
 - **Delegation overhead.** Briefing, reporting back and reconciling.
 - **The wrong model for the job.** A large-context model used to classify a one-line message.
 
-Even with local models, where nothing is billed per token, these costs show up as latency and GPU contention. And any comparison has to separate **input, output and cached tokens**, because they behave differently in cost and speed. A single "total tokens" figure hides the interesting part.
+Even with local models, where nothing is billed per token, these costs show up as latency and GPU contention. Any comparison also has to separate **input, output and cached tokens**, because they behave differently in cost and speed. A single "total tokens" figure hides the interesting part.
 
-LangChain's [multi-agent documentation](https://docs.langchain.com/oss/python/langchain/multi-agent) is one of the few places that puts rough numbers on pattern overhead. For a one-shot request it lists 4 model calls for a subagents pattern, 3 for handoffs, 3 for a router, and 3 for skills. For a multi-domain request it lists about 9K tokens for subagents and router, and 14K or more for handoffs. These are the vendor's illustrative figures for its own library, not measurements on my stack, but they make the point: the pattern you pick sets a floor on model calls before any real work happens. The same page also notes that a single agent with the right tools "can often achieve similar results".
+LangChain's [multi-agent documentation](https://docs.langchain.com/oss/python/langchain/multi-agent) is one of the few places that puts rough numbers on pattern overhead:
+
+| Pattern | Model calls, one-shot request | Tokens, multi-domain request |
+| --- | --- | --- |
+| Subagents | 4 | About 9K |
+| Handoffs | 3 | 14K or more |
+| Router | 3 | About 9K |
+| Skills | 3 | Not covered here |
+
+These are the vendor's illustrative figures for its own library, not measurements on my stack. They still make the point: the pattern you pick sets a floor on model calls before any real work happens. The same page notes that a single agent with the right tools "can often achieve similar results".
 
 There is a trap in the other direction. Minimising tokens is easy: do less. The goal is to minimise *unnecessary* consumption while keeping quality and autonomy.
 
@@ -111,15 +156,19 @@ There is a trap in the other direction. Minimising tokens is easy: do less. The 
 
 The intended setup is deliberately small and local-first:
 
-- **Apex** is a Proxmox host and currently runs the orchestration environment.
+- **Apex** is a Proxmox host that runs the orchestration environment.
 - **Qosmosa** is a separate LAN machine intended to provide local Ollama inference and model routing.
 - **Ollama** is the central local inference endpoint.
-- **No cloud models** in the initial experiment.
+- **No cloud models** in the initial platform experiment.
 - Potential specialist models: a lightweight decision and classification model, a general reasoning model, a coding model, and a less-restricted research model.
 
 I am not publishing hardware specifications or model benchmark results, because I have none worth publishing yet.
 
-## Octop: an interesting discovery
+## The alternatives I researched
+
+Before settling on ItsAPlan as the replacement, I looked at what else could fill the role. The findings are still useful if you are choosing a platform, particularly if you want a chat assistant with a single front door.
+
+### Octop: the closest match to a Concierge
 
 [Octop](https://github.com/TencentCloud/Octop) is an MIT-licensed, self-hosted, multi-user, multi-agent assistant from Tencent Cloud, with a Python backend and a React front end. Its [documentation](https://docs.octop.cloud/en/guide/quickstart) lists built-in presets for several providers including Ollama.
 
@@ -127,16 +176,15 @@ What caught my attention is its team model. From the [expert teams page](https:/
 
 On models, the [provider guide](https://docs.octop.cloud/en/guide/guides/llm-providers) says every model from an enabled provider joins a shared pool, that agents fall back to a global default unless you assign one, and that you can run, for example, a cheaper model for everyday chat and a stronger one for complex work. The Ollama preset connects to `http://localhost:11434/v1` with no API key. Expert memory is kept per expert, and the cluster docs say it goes to PostgreSQL when no separate backend is set.
 
-> **The discovery, and its limits.** The documentation says decision-model settings on the Models page are "used when the product picks among skills, tools, or team routing." That is the closest thing I have found to a configurable small router. But that is a single sentence. It does **not** tell me that a separate decision model runs on every incoming message before the host's normal model is called. That is exactly the behaviour I need, and I have not verified it.
+> **The discovery, and its limits.** The documentation says decision-model settings on the Models page are "used when the product picks among skills, tools, or team routing." That is the closest thing I have found to a configurable small router. But it is a single sentence. It does **not** tell me that a separate decision model runs on every incoming message before the host's normal model is called. That is the behaviour I need, and I have not verified it.
 
-Two more things to keep straight:
+Three more things to keep straight:
 
-- **Octop's decision model is not Ollama's SystemOne.** Ollama 0.35 added a [`/v1/systemone` endpoint](https://ollama.com/blog/ollama-now-supports-jev-style-decision-models) that answers `choice`, `noul` and `score` questions with structured output from small models. That is a feature of Ollama. Octop's decision model is a feature of Octop. I have found nothing saying Octop calls SystemOne, so I am not assuming it does.
-- **The "Concierge only" rule needs testing.** Octop's documentation says member replies appear on the same timeline as the host's. I need to find out whether the host synthesises the final answer or the member speaks directly. For a single consistent identity, that matters.
+- **Octop's decision model is not Ollama's SystemOne.** Ollama 0.35 added a [`/v1/systemone` endpoint](https://ollama.com/blog/ollama-now-supports-jev-style-decision-models) that answers `choice`, `noul` and `score` questions with structured output from small models. That is a feature of Ollama. I have found nothing saying Octop calls it, so I am not assuming it does.
+- **The "Concierge only" rule needs testing.** Octop's documentation says member replies appear on the same timeline as the host's. I do not know whether the host synthesises the final answer or the member speaks directly. For a single consistent identity, that matters.
+- **Tool calling is an open question.** The provider guide does not cover it for Ollama models, so I cannot say whether my chosen local models could drive the host's delegation reliably.
 
-The Octop provider guide does not cover tool-calling for Ollama models, so whether my chosen local models can drive the host's delegation reliably is an open question.
-
-## Agent Zero: the alternative
+### Agent Zero: the most autonomous
 
 [Agent Zero](https://github.com/agent0ai/agent-zero) is an MIT-licensed agent framework that runs in Docker. Its README describes subordinate agents that work with their own instructions and conversation and report back, tools that live in a `tools/` folder or plugins, MCP and A2A connectivity, and projects that isolate workspaces, instructions, memory, secrets, knowledge and model-preset choices.
 
@@ -144,21 +192,27 @@ The [installation guide](https://www.agent-zero.ai/p/docs/installation/) covers 
 
 The utility model is the closest analogue to a cheap helper. But it is documented for summaries, chat names and memory tasks, not for per-message routing. In the [source](https://github.com/agent0ai/agent-zero/blob/main/agent.py), superior and subordinate links are explicit and each agent has a profile, but model getters are extension points, so I cannot confirm per-subagent model selection from what I read.
 
-Agent Zero's strength is autonomy: any agent can create subordinates and use tools dynamically. For my architecture, that is also the risk. A strict "Concierge decides, specialists execute" rule is probably something I would have to enforce through profiles, prompts or extensions rather than get by default. That is **Requires customisation** until I prove otherwise.
+Agent Zero's strength is autonomy: any agent can create subordinates and use tools dynamically. For my architecture, that is also the risk. A strict "Concierge decides, specialists execute" rule is probably something I would have to enforce through profiles, prompts or extensions rather than get by default.
 
-## Two close relatives: OpenClaw and Hermes Agent
+### OpenClaw: a single gateway
 
-Paperclip's own README frames itself as the company around an agent like [OpenClaw](https://github.com/openclaw/openclaw), so it would have been odd to ignore the thing it was built to manage. A broader search for self-hosted assistants with a coordinator-and-specialists shape also kept surfacing Nous Research's [Hermes Agent](https://github.com/NousResearch/hermes-agent). Both are MIT licensed. Both are closer to Octop and Agent Zero than to Paperclip, because they are assistants first and organisations second.
+Paperclip's own README frames itself as the company around an agent like [OpenClaw](https://github.com/openclaw/openclaw), so it would have been odd to ignore the thing it was built to manage. It is MIT licensed, and it is an assistant first and an organisation second.
 
-**OpenClaw** runs on your own hardware and is reached through messaging apps. Its README describes the Gateway as "the local control plane for sessions, tools, events, and channel connections", which is close to the single front door I want. The [multi-agent documentation](https://docs.openclaw.ai/concepts/multi-agent) says inbound messages route to an agent through bindings that map a channel account to an agent, with separate auth and sessions per agent and an `allowAgents` setting for explicit spawn targets. Its [Ollama provider guide](https://docs.openclaw.ai/providers/ollama) is specific: use the native Ollama root (no `/v1`), because the OpenAI-compatible URL can break tool calling.
+OpenClaw runs on your own hardware and is reached through messaging apps. Its README describes the Gateway as "the local control plane for sessions, tools, events, and channel connections", which is close to the single front door I want. The [multi-agent documentation](https://docs.openclaw.ai/concepts/multi-agent) says inbound messages route to an agent through bindings that map a channel account to an agent, with separate auth and sessions per agent and an `allowAgents` setting for explicit spawn targets. Its [Ollama provider guide](https://docs.openclaw.ai/providers/ollama) is specific: use the native Ollama root (no `/v1`), because the OpenAI-compatible URL can break tool calling.
 
-Two caveats. Bindings route by channel, not by what a message means, so I have not found per-message intent routing. And OpenClaw's warning about `/v1` is a useful hypothesis to test against Octop, whose preset uses a `/v1` URL. I have not tested either.
+Two caveats. Bindings route by channel, not by what a message means, so I have not found per-message intent routing. And the warning about `/v1` is a useful hypothesis to test against Octop, whose preset uses a `/v1` URL. I have not tested either.
 
-**Hermes Agent** is described as a self-improving agent. Its README lists subagents for parallel workstreams, agent-curated memory with cross-session search, a built-in scheduler, and one gateway process for several messaging platforms. The desktop app can set a provider, model and limits per subagent. Ollama is not named in the README, only "your own endpoint", so local support is documented generally rather than specifically. The README does not describe a coordinator pattern.
+### Hermes Agent: self-improving, with subagents
 
-Neither project documents a separate decision model that I could find. Third-party write-ups disagree about which of the two is stronger at orchestration, so I am treating those as leads, not evidence.
+Nous Research's [Hermes Agent](https://github.com/NousResearch/hermes-agent) kept surfacing in a broader search for self-hosted assistants with a coordinator-and-specialists shape. It is also MIT licensed and assistant first.
 
-## Comparing the five platforms
+It is described as a self-improving agent. Its README lists subagents for parallel workstreams, agent-curated memory with cross-session search, a built-in scheduler, and one gateway process for several messaging platforms. The desktop app can set a provider, model and limits per subagent. Ollama is not named in the README, only "your own endpoint", so local support is documented generally rather than specifically. The README does not describe a coordinator pattern.
+
+I could not find a separate decision model documented for either OpenClaw or Hermes Agent. Third-party write-ups disagree about which of the two is stronger at orchestration, so I am treating those as leads, not evidence.
+
+## Comparing the researched platforms
+
+Paperclip is included as the baseline I moved from. ItsAPlan is not in this table, because the table records a documentation review and my view of ItsAPlan comes from using it.
 
 The labels mean: **Confirmed** (I found it in primary documentation or source), **Partial** (some of it is documented), **Requires customisation** (likely achievable with my own configuration), **Unverified** (I have not established it).
 
@@ -173,18 +227,27 @@ The labels mean: **Confirmed** (I found it in primary documentation or source), 
 | Persistent memory | Partial: task and run history | Confirmed: per-expert memory | Confirmed: persistent volume and project memory | Partial: state and memory kept locally, detail unverified | Confirmed: agent-curated, with cross-session search |
 | Token efficiency controls | Partial: budgets and spend tracking | Unverified | Unverified | Unverified | Unverified |
 | Self-hosting | Confirmed | Confirmed | Confirmed | Confirmed | Confirmed |
-| Configuration complexity | Unverified in this comparison | Unverified | Unverified | Unverified | Unverified |
+| Configuration complexity | Unverified | Unverified | Unverified | Unverified | Unverified |
 | Fit for intended architecture | Requires customisation | Partial: promising, untested | Requires customisation | Partial: promising, untested | Requires customisation |
 
-I left configuration complexity as **Unverified** on purpose. I would rather publish a gap than invent a score. "Unverified" for Paperclip's Ollama support means I have not checked it for this article; Paperclip works through agent adapters, so the answer depends on the runtime behind the agent.
+I left configuration complexity as **Unverified** on purpose. I would rather publish a gap than invent a score. "Unverified" for Paperclip's Ollama support means I did not check it for this article; Paperclip works through agent adapters, so the answer depends on the runtime behind the agent.
 
 ## The build-it-yourself baseline: LangGraph and CrewAI
 
-I said I would rather not start with a bespoke orchestration framework. That is a fair thing to check against the frameworks themselves, because they are what a bespoke build would sit on. These are libraries, not assistants: there is no Concierge to install, so each would need me to write one.
+ItsAPlan already asks you to build your own framework on top of a working system. LangGraph and CrewAI go a level lower. They are libraries, not assistants: there is no Concierge to install, so each would need me to write one.
 
-**LangGraph** is an MIT-licensed, low-level orchestration framework for stateful agents. The [LangChain multi-agent guide](https://docs.langchain.com/oss/python/langchain/multi-agent) names the patterns I care about: subagents (a main agent calls specialists as tools), handoffs, skills, and a **router** that sends input to specialised agents and synthesises their results. That last one is very close to my Concierge flow. The guide says subagents are stateless per invocation, which isolates context and also repeats the full flow each time. Persistence is documented: [checkpointers](https://docs.langchain.com/oss/python/langgraph/persistence) include in-memory, SQLite for development and PostgreSQL for production, scoped per thread, plus a long-term store for data shared across threads. The [Ollama integration](https://docs.langchain.com/oss/python/integrations/chat/ollama) provides `ChatOllama` with tool binding. One thing to watch: the self-hosted [LangSmith](https://docs.langchain.com/langsmith/self-hosted) platform is documented as an add-on to the Enterprise plan running on Kubernetes. That page does not say whether the open-source library needs it, and I have not tested running the library without it.
+**LangGraph** is an MIT-licensed, low-level orchestration framework for stateful agents.
 
-**CrewAI** is MIT licensed and models work as crews of role-based agents plus event-driven flows. Its [crews documentation](https://docs.crewai.com/en/concepts/crews) describes a hierarchical process in which "a manager agent coordinates the crew, delegating tasks and validating outcomes", with a separate `manager_llm` setting, and says each agent can have its own LLM. The [Ollama setup](https://docs.crewai.com/en/learn/llm-connections) is a model string and base URL per agent. The `manager_llm` is the nearest thing I found to a configurable manager model, though it is a delegating manager, not a lightweight classifier. The [README](https://github.com/crewAIInc/crewAI) says anonymous telemetry is collected by default and can be turned off with `OTEL_SDK_DISABLED`; a commercial AMP Suite sits alongside the open-source framework.
+- **Patterns.** The [LangChain multi-agent guide](https://docs.langchain.com/oss/python/langchain/multi-agent) names the ones I care about: subagents (a main agent calls specialists as tools), handoffs, skills, and a **router** that sends input to specialised agents and synthesises their results. That last one is very close to my Concierge flow. The guide says subagents are stateless per invocation, which isolates context and also repeats the full flow each time.
+- **Persistence.** [Checkpointers](https://docs.langchain.com/oss/python/langgraph/persistence) include in-memory, SQLite for development and PostgreSQL for production, scoped per thread, plus a long-term store for data shared across threads.
+- **Local models.** The [Ollama integration](https://docs.langchain.com/oss/python/integrations/chat/ollama) provides `ChatOllama` with tool binding.
+- **One thing to watch.** The self-hosted [LangSmith](https://docs.langchain.com/langsmith/self-hosted) platform is documented as an add-on to the Enterprise plan running on Kubernetes. That page does not say whether the open-source library needs it, and I have not tested running the library without it.
+
+**CrewAI** is MIT licensed and models work as crews of role-based agents plus event-driven flows.
+
+- **Patterns.** Its [crews documentation](https://docs.crewai.com/en/concepts/crews) describes a hierarchical process in which "a manager agent coordinates the crew, delegating tasks and validating outcomes", with a separate `manager_llm` setting, and says each agent can have its own LLM. The `manager_llm` is the nearest thing I found to a configurable manager model, though it is a delegating manager, not a lightweight classifier.
+- **Local models.** The [Ollama setup](https://docs.crewai.com/en/learn/llm-connections) is a model string and base URL per agent.
+- **One thing to watch.** The [README](https://github.com/crewAIInc/crewAI) says anonymous telemetry is collected by default and can be turned off with `OTEL_SDK_DISABLED`. A commercial AMP Suite sits alongside the open-source framework.
 
 | Capability | LangGraph | CrewAI |
 | --- | --- | --- |
@@ -199,9 +262,17 @@ I said I would rather not start with a bespoke orchestration framework. That is 
 | Configuration complexity | Unverified | Unverified |
 | Fit for intended architecture | Requires customisation: strongest control, most to build | Requires customisation: faster start, less control |
 
-The trade is plain. A framework gives me exact control over when the cheap decision model runs and what context each specialist sees, which is the thing the whole design depends on. It also means I write and maintain the Concierge, the memory layer and the interfaces myself. That is the cost the platforms are meant to remove, so the frameworks stay the fallback if no platform can enforce the routing rule.
+A framework gives exact control over when the cheap decision model runs and what context each specialist sees. It also means writing and maintaining the Concierge, the memory layer and the interfaces yourself.
 
 ## What still needs to be tested
+
+Replacing Paperclip settled which system I work in. It did not answer every question about the Concierge design or the other platforms.
+
+For ItsAPlan:
+
+1. How large is the token difference against Paperclip on the same tasks, with input, output and cached tokens separated?
+2. How much of the orchestration can be deterministic before a model has to decide?
+3. How should the Concierge and its small local decision model sit on top of it?
 
 For Octop:
 
@@ -220,7 +291,7 @@ For Agent Zero:
 For OpenClaw and Hermes Agent:
 
 1. Can OpenClaw route on message intent, rather than only by channel binding?
-2. Does a local model drive OpenClaw's tool calls reliably on the native Ollama API, and does Octop's `/v1` preset suffer the same problem?
+2. Does a local model drive OpenClaw's tool calls reliably on the native Ollama API, and does Octop's `/v1` preset suffer the problem OpenClaw warns about?
 3. Does Hermes Agent have a coordinator pattern, or would I be building one?
 
 For LangGraph and CrewAI:
@@ -229,14 +300,11 @@ For LangGraph and CrewAI:
 2. How much code is the Concierge, memory and channel layer, compared with configuring a platform?
 3. Does CrewAI's `manager_llm` work with a small local model, or does the manager need a stronger one to delegate reliably?
 
-For Paperclip:
+Two Paperclip questions were still open when I moved off it: the overhead of an idle company with heartbeats disabled, and whether a Concierge agent could be the only assignee that talks to me. They are worth checking if you plan to stay on it.
 
-1. What is the overhead of an idle company with heartbeats disabled?
-2. Can a Concierge agent be the only assignee that talks to me?
+## How I would measure it
 
-## The planned experiment and measurement criteria
-
-The same set of tasks, run on each platform with the same local models where possible, covering a greeting, a simple lookup, a research request, a coding task and a multi-step infrastructure question. For each run I will record:
+A fair comparison runs the same set of tasks on each platform, with the same local models where possible: a greeting, a simple lookup, a research request, a coding task and a multi-step infrastructure question. For each run, record:
 
 - Total tokens per completed task
 - Input, output and cached tokens, separately
@@ -245,17 +313,17 @@ The same set of tasks, run on each platform with the same local models where pos
 - Human intervention required
 - Execution time
 
-I will publish the method and the numbers, including the unflattering ones. Until then I am not making any efficiency claims, and I will not quote percentage improvements for either platform without measurements behind them.
+I have not run this yet, so I am not quoting a percentage for ItsAPlan over Paperclip. The difference was clear enough in use for me to switch. Putting a number on it needs the measurements.
 
-## Current verdict: Octop first, Agent Zero second
+## Verdict: ItsAPlan is the working system
 
-This is provisional. Octop's host-and-team model matches the shape of my Concierge idea more directly, and its decision-model setting is the most promising lead for a cheap router. So I will trial it first. If it cannot satisfy the required architecture, particularly per-message routing and a single user-facing voice, Agent Zero is next.
+**Choose Paperclip** if you want a complete agent organisation from the start, with roles, tickets, approvals and budgets already in place.
 
-OpenClaw and Hermes Agent are the reserve. OpenClaw in particular has the single-Gateway shape and a thorough Ollama guide, so if both leading candidates fail, it is the next trial rather than a custom framework. I have not changed the order of the first two because of them. LangGraph is the fallback behind all four: if no platform can enforce the routing rule, a router built on it gives the most control, at the cost of writing the Concierge myself.
+**Choose ItsAPlan** if you are willing to build the framework and want a leaner result. Deterministic automations handle the predictable steps, models handle the judgement, and the work lives in one system you can orchestrate across.
 
-Paperclip stays where it is. Its configuration works, and it may still be the right layer for task governance behind a Concierge. This is not a replacement story yet.
+I chose the second, and Paperclip is fully retired here.
 
-Neither Octop nor Agent Zero has passed the experiment. Follow-up notes will report what actually happened.
+Of the platforms I only researched, Octop is the one I would trial first, because its host-and-team model is closest to the Concierge idea. Agent Zero is second, with OpenClaw and Hermes Agent in reserve and LangGraph as the fallback for full control. Any of them would now have to improve on ItsAPlan, not on Paperclip.
 
 ## References
 
