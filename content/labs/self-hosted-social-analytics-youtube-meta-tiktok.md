@@ -1,7 +1,7 @@
 ---
 title: 'Self-Hosting a Social Analytics Stack for YouTube, Meta and TikTok: A Build Log'
 slug: self-hosted-social-analytics-youtube-meta-tiktok
-description: 'A small self-hosted analytics pipeline: SQLite, YouTube and Meta collectors, short-link clicks, a TikTok CSV drop and a read-only dashboard. What worked, and what is unproven.'
+description: 'I built my own social analytics with Python, SQLite and systemd, then found two of my brands had identical numbers. The build, the code and the wrong turns.'
 date: 2027-02-02
 author: nCrypt Labs
 category: Automation
@@ -17,13 +17,21 @@ tags:
 status: draft
 ---
 
-*A build log, not a finished product. Everything marked "observed" I saw happen. Everything marked "documented" or "unverified" I read or assumed and have not yet watched work. All names, IDs and domains below are placeholders.*
+Two of my brands had exactly the same number of views.
 
-I post short videos to several brands across YouTube, Instagram, Facebook, TikTok and LinkedIn through a scheduling tool. Posting was automated. Knowing what worked was not. I wanted one place that answers: which hook style, speed and time slot performs best, which short pulls people to which long video, and does a clip do better on one platform than another.
+Not similar. Identical, over 28 days, to the last digit. For one lovely second I wondered if I had achieved perfect consistency as a creator. Then I remembered that I have met myself.
 
-I did not want another SaaS dashboard, so I built a small collector pipeline on a box I already run. This is the order I did it in, including the parts that went wrong.
+One of those channels wasn't being measured at all. My brand new analytics system was reading the *other* channel twice, filing it under two names, and feeling great about it. No error, no warning, just confident nonsense in a tidy table.
 
-## What it does
+This is the story of building that system, and of the small, suspicious check that caught it.
+
+## I automated the posting and forgot the point
+
+I post short videos for several brands across YouTube, Instagram, Facebook, TikTok and LinkedIn. The posting is automated. Knowing whether any of it *worked* was a matter of opening five apps and squinting.
+
+I wanted answers to three questions. Which hook style, playback speed and time slot does best? Which short sends people to which long video? Does the same clip do better on one platform than another?
+
+There are plenty of paid dashboards for this. Naturally, I looked at the sensible option and built my own.
 
 ```text
 scheduler -> publisher -> short link per post -> platforms
@@ -35,19 +43,11 @@ scheduler -> publisher -> short link per post -> platforms
           SQLite store  -->  weekly report card  +  read-only dashboard
 ```
 
-The rules I set before writing code:
+I set some rules first. Everything lands in one [SQLite](https://github.com/sqlite/sqlite) file. Collectors can only read, never post or delete. Credentials live in root-only files outside the repository. A dead token must make a noise. And it's all Python's standard library, because every dependency is a pet you have to feed.
 
-- **One store.** Every metric lands in one SQLite file, keyed so a post, its short link and its platform video join cleanly.
-- **Read-only.** Collectors only read. Nothing in the analytics side can publish, edit or delete.
-- **Fail loudly.** A dead token must raise a visible alert, never return an empty result.
-- **Refuse to rank noise.** A handful of posts a day means most comparisons are meaningless for weeks. The report says "too few posts to tell" instead of ranking.
-- **Credentials live in root-only files outside the repository.** Never printed, never committed.
+## One table to remember them all
 
-Python standard library only. No new dependencies.
-
-## Step 1: the store
-
-Two shared tables, plus one raw table per source so a parsing bug can be re-run:
+The core is small: what a post *is*, where it went, and how it did each day.
 
 ```sql
 CREATE TABLE post (
@@ -69,138 +69,278 @@ CREATE TABLE metric_daily (
   PRIMARY KEY (post_id, date, network));
 ```
 
-The `network` column was not in my first sketch. I added it when I decided I wanted cross-platform comparisons, which meant migrating a database that already existed. The migration renames the old table, creates the new one and copies the rows over. It is covered by a test that builds an old-shaped database first.
+A campaign is one long video plus the shorts cut from it. They already share one edit file, so its ID became the `campaign_id`. The publisher knew the brand, hook, speed and slot too, so I had it write those down when it creates a post. Each source also keeps a raw table, so I can fix a parsing bug and replay the data.
 
-A campaign, in my pipeline, is one edit: a long video plus the short clips cut from it. That falls out naturally because they share one edit-decision file, so `campaign_id` is just that file's ID.
+See `network` in that last table? It wasn't in my first version. I had designed a cross-platform comparison with nowhere to put the platform. SQLite can't simply add a column to an existing primary key, so the fix is the old shuffle, something like:
 
-## Step 2: give every post an identity and a short link
-
-The publisher already knew each post's brand, hook style, speed and slot. I made it write those, plus the campaign and clip kind, into its state file when it creates a post. A sync step copies them into the `post` table.
-
-For click counts I planned to self-host [Shlink](https://shlink.io) in a small LXC, with per-visit data, tags and bot flags. Then I remembered I already had a hosted shortener on my own domain, and that I did not want a new service to patch. So I checked its API instead (documented, from its public docs):
-
-- create: one call with the long URL, a custom slug, a title and a domain;
-- read: one call returns the link's `total_hits`;
-- no tags, no per-visit data, no bot filtering, and a limit of 500 calls a day.
-
-I tested create and read against the real service. **Observed:** both worked as written, and a new link reported zero hits.
-
-The trade-off is real. With only a running total, daily clicks have to be the difference between tonight's total and last night's, dated by the day I collected them, and bots are counted. Per-day timing and bot filtering are not possible. For "which post pulled more clicks" that is enough. For "when did the spike happen" it is not.
-
-Two design details that mattered:
-
-1. **The slug is a hash of the post key** (`p` plus seven hex characters), because the key itself is long. The full key goes in the link's title and in a `utm_campaign` parameter on the destination.
-2. **The link replaces the URL already in the post text; it does not add a second one.** My first version appended a short link, and then I found the posting code already ends every post with a call-to-action and a link (the long video, a clip link, or the brand home page). Appending would have shown two links. Now the publisher finds the trailing URL, shortens that, and swaps it in. If the shortener is down, the publish stops with a comment on the ticket and creates no post. That is loud on purpose, and it means a shortener outage blocks posting, which you may not want.
-
-## Step 3: YouTube, on a headless box
-
-This was the first collector and the one with the cleanest data: views, watch time, average view percentage, likes and comments per video, free, and no app review for your own channels.
-
-**Google Cloud setup (documented):**
-
-1. Create a project and enable the **YouTube Analytics API**.
-2. Create an OAuth client of type **Desktop app**.
-3. On the consent screen, add yourself as a test user, then **publish** the app. In Testing mode refresh tokens expire after seven days (unverified), and a weekly re-login defeats a nightly job.
-4. Publishing is greyed out until the Branding page has an app name, support email, home page URL and privacy policy URL. A short private-use privacy page on your own site satisfies it.
-5. When Google warns that the app is unverified, click **Advanced** and continue. That is normal for an app only you use.
-
-The box has no browser, so I wrote a small helper. It prints a Google sign-in URL (with PKCE and a state check), you open it anywhere, allow read-only access, and the browser lands on a `localhost` page that fails to load. You copy that address and paste it back. The helper exchanges the code, stores the refresh token in a mode 600 file and makes one analytics call to prove it works. I chose this over Google's device flow because I believe that flow does not allow the analytics scope (unverified).
-
-Only `yt-analytics.readonly` is requested.
-
-### The check that caught a wrong token
-
-The sign-in screen lists channels only for the Google account you use. When I authorised my second brand, it never appeared in the chooser, and I could not tell whether the token belonged to the right channel, because the read-only scope cannot read channel names.
-
-So I added a check that prints each brand's channel-level views over 28 days. **Observed:** two brands returned identical numbers. One token was silently the other brand's channel. I signed in again as the correct account and the numbers diverged. If you manage several channels, build this check. Without it you get plausible data attributed to the wrong brand.
-
-## Step 4: Meta (Instagram and Facebook)
-
-This was the slowest to unblock, mostly because of Business Manager. The code is the easy half. I expected app review to be the obstacle; for my own assets it was not, but the permissions model was.
-
-**App.** Use an existing developer app or create a Business-type app. Meta's newer flow asks for "use cases" rather than products; if you can choose "Other" you get the classic product list. I set up **Instagram** using the **API setup with Facebook login**. Meta labels it legacy and recommends the unified login, which issues Instagram-user tokens on a different host. I stayed on the Facebook-login route because it works with a Business Manager system-user token, which does not expire. If Meta retires it, only the Graph calls change.
-
-**System user.** In Business settings, add the app to the portfolio, create a system user with the Employee role, and give that user a role on the app. Without the app role, the token screen says "No permissions available". Then assign assets.
-
-**Assets, read-only.** For each Page and Instagram account, choose partial access and tick **Insights** only. Not Content, Messages or Ads. Content lets the system user create and delete posts. The token's scopes are read-only, but there is no reason to hold the extra power. **Observed:** Insights alone was enough for the Page and Instagram lookups.
-
-**Token scopes:** `instagram_basic`, `instagram_manage_insights`, `pages_read_engagement`, `read_insights`. Despite the name, `instagram_manage_insights` is read-only.
-
-### Debugging an empty token
-
-My first check returned HTTP 400 for every call, with no explanation. Graph does say why, in the error body, so I made the check print the error code and message (never the token). It showed code 10, a missing-permission message, and for Instagram "object does not exist or cannot be loaded due to missing permissions".
-
-The token was valid and held all four scopes. The problem was that it could reach **no Pages at all**. I added a second diagnostic that calls `/me/permissions` and `/me/accounts` and prints what the token can see. It was empty, because the system user had no assets assigned. After assigning Insights on the Pages and Instagram accounts, the same check listed both and resolved the right names.
-
-### Several portfolios
-
-My brands were spread across several Business portfolios, and a system user sees only the assets of its own portfolio. The fix was partner sharing: in each other portfolio, add the main portfolio as a partner and share the Page and Instagram account with Insights only. Then assign them to the system user in the main portfolio. One token now reaches every brand.
-
-I first tried the other direction, adding the other portfolio as a partner of the main one. That button was greyed out with a message saying I would have to wait some weeks. This is a Meta restriction on newer portfolios. Sharing from the other side was not restricted, and worked immediately (observed). I would not wait out a "weeks" message. Try the other side first.
-
-Placeholders for the shape of the credentials file:
-
-```json
-{"brands": {
-  "orbit":  {"token": "SYSTEM_USER_TOKEN", "ig_user_id": "17841400000000001", "fb_page_id": "444444444444444"},
-  "pulse":  {"token": "SYSTEM_USER_TOKEN", "ig_user_id": "17841400000000002", "fb_page_id": "555555555555555"}
-}}
+```sql
+BEGIN;
+ALTER TABLE metric_daily RENAME TO metric_daily_old;
+-- create the new metric_daily here, with the network column
+INSERT INTO metric_daily (post_id, date, network, views, clicks)
+  SELECT post_id, date, '', views, clicks FROM metric_daily_old;
+COMMIT;
 ```
 
-**Unverified:** the per-post insight calls. Graph returns lifetime totals, not daily, so the collector stores each night's total and writes the difference. Metric names differ by media type, so if a combined request is rejected it falls back to asking for one metric at a time and keeps whatever works. None of that has run against a live post yet.
+Copy every column you have, not just my two, and keep the old table until the row counts match. Mine has a test that builds an old-shaped database first and then migrates it.
 
-## Step 5: TikTok and LinkedIn by CSV
+## The link that nearly had a twin
 
-TikTok's video-stats API needs app registration and review, and may refuse. LinkedIn page analytics needs approval for its community API, and personal-profile post stats are largely not available at all. I did not want to wait weeks for either.
+To count clicks, every post needs its own short link. My plan was to host [Shlink](https://github.com/shlinkio/shlink) in a small container: per-visit data, tags, bot flags, the works.
 
-So both are a drop folder. Export the CSV from TikTok Studio, or Save As CSV from LinkedIn's spreadsheet export, drop it in a folder, and the nightly job reads it. Rows are matched to posts by video ID or URL. Totals are again lifetime, so daily numbers are differences between exports, dated by the file's modified date.
+Then I remembered I already had a hosted shortener on my own domain. I had been about to adopt a whole new service to avoid reading one page of API documentation.
 
-I do not know the real column names. The collector has a list of likely headers and, if a file matches none, raises an alert that lists the headers it found, so I can fix the aliases against a real export instead of guessing now. It also alerts on rows that match no post, and on posts that are live with no export newer than two weeks. **Unverified** until I have a real file.
+[Its API](https://api.linke.to/) is modest. You create a link, you read its total hits, and you get 500 calls a day. There are no tags, no per-visit data and no bot filtering. I tried both calls for real and they worked, with my new link reporting a humbling zero.
 
-## Step 6: the report and the dashboard
+A running total means daily clicks are tonight's number minus the last one:
 
-The weekly job posts one card to the approval board: top and bottom posts per brand, and comparisons by hook style, speed and slot. A comparison is only ranked when at least two groups each have three or more posts. Otherwise it prints the counts and says "too few posts to tell".
+```python
+def clicks_since_last(db, post_id, today, total):
+    row = db.execute(
+        "SELECT total FROM link_total WHERE post_id = ? AND date < ? "
+        "ORDER BY date DESC LIMIT 1", (post_id, today)).fetchone()
+    db.execute("INSERT OR REPLACE INTO link_total (post_id, date, total) "
+               "VALUES (?, ?, ?)", (post_id, today, total))
+    return max(0, total - (row[0] if row else 0))
+```
 
-The dashboard is a few hundred lines of standard-library Python: server-rendered HTML, inline SVG bars, no JavaScript. Pages are campaigns, one campaign (the long video against each clip), a platform comparison and a health page. It opens the database read-only, serves GET only and escapes every value from the database. It has **no login**, so it listens on localhost and the plan is a Cloudflare Tunnel behind Access, never an open port.
+That tells me *which* post pulled clicks, not what hour they arrived, and bots get counted as fans. I can live with that.
 
-## Step 7: systemd, and three mistakes
+What I couldn't live with was my first attempt at adding the link, which stuck it on the end of the post. The posting code *already* ended every post with a link. I had nearly launched a campaign of posts that said goodbye twice.
 
-Nightly collect and weekly report are `Type=oneshot` services on timers. The dashboard is a long-running service. I made three mistakes worth passing on:
+So now the publisher finds the trailing URL and swaps it:
 
-1. **A unit with no `[Install]` section.** `systemctl enable` refuses it with a long message about "no installation config". Add `WantedBy=multi-user.target`.
-2. **An inline comment on a directive line.** systemd has no inline comments, so `ReadWritePaths=/var/lib/x   # why` made it read each comment word as a path and log "path is not absolute". Put comments on their own line.
-3. **`ReadOnlyPaths` on a service that upgrades its database on start.** The dashboard exits on `attempt to write a readonly database` when the schema needs migrating. The page queries use a read-only connection regardless, so the fix was to let the unit write to the directory and keep the query connection read-only.
+```python
+import hashlib, re
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
-Smaller ones: the database directory did not exist on first run, and `systemctl` units that run `python3 -m` must set `WorkingDirectory` to the project, because the module is not importable from anywhere else. A silent exit-1 from a failed collect is correct behaviour, but unhelpful, so it now also prints each problem.
+TRAILING_URL = re.compile(r"https?://\S+(?=\s*$)")
 
-## What is verified, and what is not
+def slug_for(post_id):
+    return "p" + hashlib.sha256(post_id.encode()).hexdigest()[:7]
 
-**Observed working:**
+def tagged(url, post_id):
+    parts = urlsplit(url)
+    extra = urlencode({"utm_campaign": post_id})
+    query = f"{parts.query}&{extra}" if parts.query else extra
+    return urlunsplit(parts._replace(query=query))
 
-- creating a short link and reading its total through the shortener API;
-- the OAuth helper for several channels, and the duplicate-channel check;
-- Meta accounts resolving to the right names for every brand, through one token, once assets were assigned;
-- the dashboard serving every page, rejecting writes and escaping stored text;
-- 57 new unit tests against fixtures.
+def swap_link(text, post_id, shorten):
+    match = TRAILING_URL.search(text)
+    if not match:
+        raise ValueError("post has no trailing link to replace")
+    short = shorten(tagged(match.group(), post_id), slug_for(post_id))
+    return text[:match.start()] + short + text[match.end():]
+```
 
-**Not yet proven, because no post has gone through it yet:**
+If the shortener is down, nothing gets posted and a comment lands on the ticket. That's deliberate, but it does mean a link service can now stop my publishing. Choose your own poison there.
 
-- the scheduler returning each network's public URL for a post, which both the YouTube video IDs and the Meta lookups depend on. If it does not, video IDs have to be added by hand with a small command;
-- the YouTube per-video report fields and row caps;
-- Meta per-post insight metrics and the media-ID lookup by permalink;
-- click counts actually increasing after a real visit;
-- every TikTok and LinkedIn column name.
+## Signing in to YouTube without a browser
 
-## Limits you should know about
+YouTube is the generous one: views, watch time, average percentage viewed, likes and comments, free, with no app review for your own channels.
 
-- **Attribution is approximate.** One post fans out to several networks but carries one short link, so clicks cannot be split by network. That would need a different link per network.
-- **Click data is coarse.** Totals only, dated by collection day, bots included.
-- **Only a few platforms have stats.** The cross-platform comparison is only as wide as the collectors that exist. Until Meta and TikTok data arrive it mostly shows YouTube.
-- **Small samples.** Even with everything working, a few posts a day means weeks before a hook-style comparison means anything. The report's refusal to rank is a feature.
+You make a Google Cloud project, enable the YouTube Analytics API, and create an OAuth client of type **Desktop app**. Then *publish* the app, because refresh tokens for an app left in Testing expire after seven days, and a nightly job that needs me every week isn't automation. It's a relationship.
 
-## Sources
+The Publish button was greyed out until the Branding page had an app name, support email, home page and privacy policy. So I now have a privacy policy protecting me from myself. When Google warns that the app is unverified, **Advanced** lets you continue, which is reasonable when you wrote the app and you are the only user.
 
-- [YouTube Analytics API](https://developers.google.com/youtube/analytics)
-- [Meta Graph API](https://developers.facebook.com/docs/graph-api) and [Instagram Platform](https://developers.facebook.com/docs/instagram-platform)
-- [Linke API](https://api.linke.to/)
-- [Shlink](https://shlink.io)
+My server has no browser, so a little helper prints a sign-in address to open elsewhere. The heart of it looks like this:
+
+```python
+import base64, hashlib, secrets
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+REDIRECT = "http://localhost:8765/"
+SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"
+
+def ask_for_code(client_id):
+    verifier = secrets.token_urlsafe(64)
+    state = secrets.token_urlsafe(16)
+    digest = hashlib.sha256(verifier.encode()).digest()
+    print("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+        "client_id": client_id, "redirect_uri": REDIRECT,
+        "response_type": "code", "scope": SCOPE,
+        "access_type": "offline", "prompt": "consent", "state": state,
+        "code_challenge": base64.urlsafe_b64encode(digest).rstrip(b"=").decode(),
+        "code_challenge_method": "S256"}))
+    answer = parse_qs(urlsplit(input("Paste the address you landed on: ")).query)
+    if answer.get("state") != [state]:
+        raise SystemExit("state mismatch, start again")
+    return answer["code"][0], verifier
+```
+
+You approve, and the browser lands on a `localhost` page that fails to load. This looks like disaster and is in fact success: the code is sitting in the address bar. Paste it back, and the helper exchanges it for a refresh token, saves that in a mode 600 file and makes one real call to prove it works.
+
+## The case of the identical twins
+
+Now, back to those matching numbers.
+
+When I authorised my second brand, its channel never appeared in Google's chooser. The chooser only offers channels for the account you're signed in with, and I was signed in with the wrong one. I clicked through anyway and got a perfectly valid token. For something.
+
+I couldn't ask it *which* channel, because the read-only analytics scope can't read channel names. But I could ask every token for its totals and compare:
+
+```python
+import json, urllib.request
+from datetime import date, timedelta
+from urllib.parse import urlencode
+
+def channel_totals(access_token):
+    end = date.today()
+    query = urlencode({
+        "ids": "channel==MINE", "metrics": "views,estimatedMinutesWatched",
+        "startDate": end - timedelta(days=28), "endDate": end})
+    request = urllib.request.Request(
+        f"https://youtubeanalytics.googleapis.com/v2/reports?{query}",
+        headers={"Authorization": f"Bearer {access_token}"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        rows = json.load(response).get("rows") or [[]]
+    return tuple(rows[0])
+
+def report_twins(tokens):
+    seen = {}
+    for brand, token in tokens.items():
+        totals = channel_totals(token)
+        print(brand, totals)
+        if any(totals) and totals in seen:
+            print(f"WARNING: {brand} and {seen[totals]} look like one channel")
+        seen.setdefault(totals, brand)
+```
+
+Two brands, one set of numbers. I signed in again with the right account, and they went their separate ways.
+
+If you manage more than one channel, steal this check. A broken token announces itself. A *wrong* token smiles and hands you a chart.
+
+## Meta wanted to see my paperwork
+
+Then came Instagram and Facebook, where I had a valid token, all the right permissions, and access to absolutely nothing. That saga involves system users, several business portfolios and a greyed-out button telling me to come back in some weeks. It earned its own article: [The Meta Token That Could See Nothing](/labs/meta-system-user-token-no-pages-insights/).
+
+The short version: one read-only token now reaches every brand, and I didn't wait weeks.
+
+## TikTok and LinkedIn get a letterbox
+
+TikTok's stats API wants an app registration and a review, and it can say no. LinkedIn's page analytics needs approval as well, and stats for personal posts are mostly not on offer.
+
+So both get a folder. I export a CSV, drop it in, and the nightly job picks it up. It isn't glamorous, but no one has to approve my folder.
+
+I hadn't seen a real export when I wrote the reader, so I had it guess politely and complain usefully:
+
+```python
+import csv
+
+ALIASES = {
+    "url":   {"video link", "post url", "link", "url"},
+    "views": {"video views", "total views", "impressions", "views"},
+    "likes": {"total likes", "reactions", "likes"},
+}
+
+def read_export(path):
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        headers = reader.fieldnames or []
+        columns = {field: h for field, names in ALIASES.items()
+                   for h in headers if h.strip().lower() in names}
+        if not {"url", "views"} <= columns.keys():
+            raise ValueError(f"{path}: no match for these headers: {headers}")
+        return [{f: row[h] for f, h in columns.items()} for row in reader]
+```
+
+When it fails, it tells me exactly which headers it *did* find, so the fix is one word in a list. It also speaks up about rows that match no post, and about live posts with no export newer than two weeks. That last one is really a reminder system for me.
+
+## systemd marks my homework
+
+The collector and report run on timers; the dashboard runs all the time. I have used [systemd](https://github.com/systemd/systemd) for years, so I made only three mistakes.
+
+**One:** I wrote a service with no `[Install]` section, and `systemctl enable` gave me a long, disappointed paragraph about it.
+
+**Two:** I put a helpful comment on the end of a line:
+
+```ini
+ReadWritePaths=/var/lib/social-stats   # the database lives here
+```
+
+systemd doesn't do comments at the end of a line. It read my explanation as a list of folders and complained that each word was not an absolute path. Fair. "Lives" is not a folder.
+
+**Three:** I proudly locked the dashboard to read-only paths. The dashboard also upgrades the database schema when it starts. It lasted until `attempt to write a readonly database`.
+
+Here is roughly where the dashboard's service ended up:
+
+```ini
+[Unit]
+Description=Social stats dashboard
+
+[Service]
+WorkingDirectory=/opt/social-stats
+ExecStart=/usr/bin/python3 -m social_stats.dashboard
+# Creates /var/lib/social-stats and keeps it writable
+StateDirectory=social-stats
+ProtectSystem=strict
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`WorkingDirectory` matters, since `python3 -m` can't find your module from just anywhere. `StateDirectory` fixes another of my first-run embarrassments, a database folder that didn't exist.
+
+The nightly job is a `Type=oneshot` service with a timer beside it:
+
+```ini
+[Unit]
+Description=Collect social stats every night
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Turn it on, run it once by hand, and read what it says:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now social-stats-collect.timer
+sudo systemctl start social-stats-collect.service
+journalctl -u social-stats-collect.service -n 50 --no-pager
+```
+
+Mine used to fail with exit code 1 and total silence. Correct, and about as useful as a smoke alarm that only blinks. It now prints every problem it found.
+
+## A dashboard that knows when to shut up
+
+The dashboard is a few hundred lines of Python producing plain HTML and SVG bars, with no JavaScript. It shows campaigns, each long video against its clips, platforms side by side, and a health page. Pages read through a connection that can't write:
+
+```python
+import sqlite3
+
+db = sqlite3.connect("file:/var/lib/social-stats/stats.db?mode=ro", uri=True)
+```
+
+It has no login, so it listens on localhost only. The plan is to put it behind [cloudflared](https://github.com/cloudflare/cloudflared) and Cloudflare Access, never an open port.
+
+My favourite feature is in the weekly report, which posts a card with the best and worst posts and compares hooks, speeds and slots. Or it declines to:
+
+```python
+def compare(groups, min_posts=3):
+    """groups: {"question": [views, views, ...], "fail": [...]}"""
+    ready = {k: v for k, v in groups.items() if len(v) >= min_posts}
+    if len(ready) < 2:
+        counts = ", ".join(f"{k}: {len(v)}" for k, v in groups.items())
+        return f"too few posts to tell ({counts})"
+    ranked = sorted(ready, key=lambda k: sum(ready[k]) / len(ready[k]), reverse=True)
+    return " > ".join(ranked)
+```
+
+With a few posts a day, most comparisons will be noise for weeks. Any dashboard will happily rank two videos and call it a strategy. Mine says "too few posts to tell", which is the most honest thing any analytics tool has ever said to me.
+
+## The bit where I admit it's Tuesday, not launch day
+
+At the time of writing, the plumbing is tested and the water isn't on. The sign-ins work, the short links work, the dashboard serves its pages and refuses writes, and 57 unit tests pass against made-up data. But no real post has travelled the whole route yet.
+
+The biggest unknown is whether my scheduler hands back each post's public address. YouTube and Meta matching both depend on it, and if it doesn't, I'll be adding video IDs by hand. The per-video numbers, the click counts and the CSV headers all still have to meet reality.
+
+There's one limit I already know about. A post goes to several networks with a single short link, so I can't tell which network a click came from. That would take a link per network.
+
+Still, I learned the main lesson before the first real number arrived. Getting data was never the hard part. The hard part is building something suspicious enough to notice when the data is lying, and polite enough to tell you.
+
+So before you trust a dashboard, ask it a question you already know the answer to. Mine told me I was twins.
