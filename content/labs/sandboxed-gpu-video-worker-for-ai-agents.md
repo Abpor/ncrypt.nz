@@ -1,7 +1,7 @@
 ---
 title: 'Letting an AI Agent Use a GPU Box Safely: A Sandboxed Whisper and FFmpeg Worker'
 slug: sandboxed-gpu-video-worker-for-ai-agents
-description: 'A Whisper and FFmpeg worker on a GTX 1080 Ti that an AI agent reaches only through fixed verbs: forced SSH command, sudoers wrapper, no-network containers, SMB-only storage.'
+description: 'I wanted an AI agent to edit my videos without handing it my GPU box. The build: one SSH key, a short list of verbs, sealed containers and an ageing GTX 1080 Ti.'
 date: 2027-01-21
 author: nCrypt Labs
 category: AI
@@ -17,37 +17,44 @@ tags:
 status: draft
 ---
 
-*A build log of a first working spike, not a finished product. What I ran is labelled as observed. What I read but did not re-check is labelled as documented. What I built but have not run is labelled as unverified.*
-
-The goal is a content pipeline where an AI agent does the planning and a GPU machine does the media work. The agent reads a transcript and proposes which parts of a recording to keep. A human approves the proposal. Only then does the machine cut, crop and render. The agent never gets a shell on the GPU box, never sees the storage credentials, and cannot publish anything.
-
-This post covers the worker side: how the agent is boxed in, what broke on an older GPU, and what the first rendered clip looked like. The agent that writes proposals and the publishing step are not built yet.
-
-## The shape of it
-
-Three pieces, on three machines:
-
-- **The builder.** An agent runner on a small container. Its only way to reach the GPU box is one SSH key.
-- **The worker.** A workstation with a GTX 1080 Ti, a Pascal-generation card. It runs one throwaway Docker container per job.
-- **The NAS.** Raw recordings, working files and finished renders all live on SMB shares. Nothing is scratch-stored on the workstation's own disk.
-
-The agent can ask for seven things, and nothing else: `ingest`, `transcribe`, `get-transcript`, `put-edl`, `render`, `list` and `selftest`.
-
-## Boxing the agent in
-
-The risk is not that the model is malicious. It is that an agent with a shell and a GPU box will eventually run something you did not intend, so the box should make that impossible rather than unlikely. Four layers do the work.
-
-**1. A forced SSH command.** The agent's key is restricted in `authorized_keys`:
-
-```text
-restrict,from="192.0.2.10",command="/opt/media-worker/ssh-entry.sh" ssh-ed25519 AAAA... builder@example
-```
-
-`restrict` turns off a terminal, port forwarding and agent forwarding. `from=` limits the key to one source address. Whatever the client asks to run is ignored in favour of `command=`, which receives the request text in `SSH_ORIGINAL_COMMAND`.
-
-**2. A tiny entry script and a narrow sudo rule.** The script takes the first word as the verb and passes the rest of the line as one argument. It does no `eval` and no globbing, and it hands over to a root-owned wrapper:
+The first thing I did with my AI agent's shiny new access to my GPU machine was try to misuse it.
 
 ```bash
+ssh -i ~/.ssh/media_worker mediaworker@gpu-box 'bash -c id'
+```
+
+The machine thought about this and replied:
+
+```text
+run-job: unknown verb
+```
+
+I have rarely been so pleased to be turned away from my own computer.
+
+## I have hours of footage and no patience
+
+I record a lot of screen captures. I edit almost none of them. The recordings pile up on the NAS, each one containing perhaps forty good seconds and a great deal of me looking for a menu.
+
+This seemed like a job for an agent. It could read a transcript, find the forty seconds and propose a cut. I would say yes or no. Then a workstation with a GTX 1080 Ti would do the heavy lifting: [faster-whisper](https://github.com/SYSTRAN/faster-whisper) to turn speech into text, and [FFmpeg](https://github.com/FFmpeg/FFmpeg) to cut and render.
+
+The easy way to build that is to give the agent a shell on the workstation. The easy way is also how you end up explaining to yourself, at midnight, where a folder went. I don't think the model is malicious. I think anything with a shell will eventually run something I didn't intend, and I include myself in that.
+
+So the agent doesn't get a shell. It gets a hatch in the wall and a menu with seven items: `ingest`, `transcribe`, `get-transcript`, `put-edl`, `render`, `list` and `selftest`.
+
+## A hatch, not a door
+
+The hatch starts in `authorized_keys` on the GPU box. This is all one line:
+
+```text
+restrict,from="BUILDER_ADDRESS",command="/opt/media-worker/ssh-entry.sh" ssh-ed25519 AAAA...EXAMPLE builder
+```
+
+`restrict` switches off terminals and forwarding. `from=` accepts the key from one address only. `command=` is the clever part: whatever the client asks to run, SSH runs *this* script instead, and hands over the original request as text in `SSH_ORIGINAL_COMMAND`.
+
+The script splits that text into a verb and one argument, then passes them on. There is no `eval`, and nothing gets interpreted:
+
+```bash
+#!/usr/bin/env bash
 cmd=${SSH_ORIGINAL_COMMAND:-}
 verb=${cmd%% *}; rest=${cmd#"$verb"}; rest=${rest# }
 if [[ -n $rest ]]; then
@@ -56,95 +63,276 @@ fi
 exec /usr/bin/sudo -n /opt/media-worker/run-job.sh "$verb"
 ```
 
-The sudoers entry lets exactly one script run, and refuses to inherit the caller's environment:
+Next, sudo permits that one script and refuses to inherit the caller's environment:
 
 ```text
 Defaults!/opt/media-worker/run-job.sh env_reset, !setenv
 mediaworker ALL=(root) NOPASSWD: /opt/media-worker/run-job.sh
 ```
 
-I deliberately did not put the service user in the `docker` group. Membership in that group is root-equivalent: anyone in it can mount the host filesystem into a container.
+Why not just add the service user to the `docker` group, as half the internet suggests? Because that group is root in a false moustache. Anyone in it can mount the host's whole filesystem into a container and wander about.
 
-**3. A wrapper that validates and fixes the flags.** `run-job.sh` accepts a fixed list of verbs and checks every argument against a strict pattern before anything runs. A session id must be letters, digits, `_` and `-`. A file name must contain no `..`, no leading dash and no shell characters. The arguments go into a bash array, never into a shell string. The container always starts with the same flags:
+Two housekeeping commands matter here. The first makes sure the service user can't edit the script that runs as root, and the second checks the sudoers file for mistakes:
 
-```text
---gpus device=0 --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m
---cap-drop ALL --security-opt no-new-privileges --user 1500:1500
---pids-limit 256 --memory 16g
--v <recordings>:/obs:ro  -v <work>:/work:rw  -v <renders>:/out:rw
+```bash
+sudo chown root:root /opt/media-worker /opt/media-worker/*.sh
+sudo chmod 755 /opt/media-worker /opt/media-worker/*.sh
+sudo visudo -cf /etc/sudoers.d/media-worker
 ```
 
-**Observed:** from the builder, asking for `bash -c id` through the key returns `run-job: unknown verb`, and an unknown verb exits with status 2.
+## The bouncer
 
-**4. A human gate.** The agent can submit an edit decision list (EDL) only with `"status": "proposed"`. The `put-edl` verb refuses anything else. A person changes it to `"approved"` by editing the file on the machine, and `render` refuses to run on an unapproved list. The agent has no verb that can approve its own work.
+`run-job.sh` is where requests get their ID checked. Here is a trimmed version of the idea:
 
-What this does not defend against: a bug in my validation, or in Docker or the kernel. It narrows what the agent can ask for. It is not a proof of safety, and I have not had it independently tested.
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+die() { echo "run-job: $*" >&2; exit 2; }
 
-## Storage lives on the NAS, and a guard enforces it
+verb=${1:-}; arg=${2:-}
+ID='^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$'
+EDL='^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}\.json$'
 
-I did not want the workstation's disk used as scratch. So the worker reads recordings in place from a read-only share, writes small JSON files (the manifest, transcripts and EDLs) to a second share, and writes finished renders to a third.
+case $verb in
+    transcribe|get-transcript) [[ $arg =~ $ID ]]  || die "bad session id" ;;
+    put-edl|render)            [[ $arg =~ $EDL ]] || die "bad file name" ;;
+    ingest|list|selftest)      [[ -z $arg ]]      || die "no argument expected" ;;
+    *) die "unknown verb" ;;
+esac
 
-There is a trap here. If an SMB mount is missing when Docker starts, a bind mount of that path quietly gives the container an empty local directory, and renders pile up on the local disk. `run-job.sh` therefore refuses to run unless each of the three paths really is a CIFS mount:
+args=(run --rm -i --gpus device=0
+      --network none --read-only
+      --tmpfs /tmp:rw,noexec,nosuid,size=512m
+      --cap-drop ALL --security-opt no-new-privileges
+      --user 1500:1500 --pids-limit 256 --memory 16g
+      -v "$OBS_DIR:/obs:ro" -v "$WORK_DIR:/work:rw" -v "$OUT_DIR:/out:rw")
+
+exec docker "${args[@]}" media-worker:local "$verb" ${arg:+"$arg"}
+```
+
+Everything lives in a bash array, never in a string that a shell could reinterpret. Every job gets a throwaway container with no network, a read-only filesystem and read-only access to my recordings. If something goes wrong in there, it goes wrong in a very small room.
+
+## Locked out by my own bouncer
+
+Naturally, the first person this excellent security stopped was me.
+
+My first proper login was rejected, and then SSH asked for a password, which is its way of shrugging. I was ready to regenerate the key, because that's what one does. Instead I read the server's log:
+
+```bash
+sudo journalctl -u ssh -n 50 --no-pager
+```
+
+```text
+Authentication tried for mediaworker with correct key but not from a
+permitted host (host=ACTUAL_ADDRESS, required=BUILDER_ADDRESS)
+```
+
+*Correct key.* The key was perfect. The agent's machine simply reached the GPU box from a different subnet than the one I had confidently written down. The lock worked. I had given it the wrong description of the guest.
+
+## The 1080 Ti has opinions
+
+The 1080 Ti is a Pascal card, and Pascal is at the age where software starts leaving it off invitations. CUDA 13 dropped it, so my image stays on CUDA 12.4.1. Whisper runs in `int8`, because half precision is painfully slow on that generation.
+
+Then the build failed on something with nothing to do with GPUs:
+
+```text
+ModuleNotFoundError: No module named 'requests'
+```
+
+Installing `faster-whisper` had pulled in a brand new [huggingface_hub](https://github.com/huggingface/huggingface_hub), which no longer brought `requests` along. The model download still expected it. The fix was pinning both. A typical version of the Dockerfile looks like this:
+
+```dockerfile
+FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg python3-pip \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN pip3 install --no-cache-dir \
+    faster-whisper==1.1.0 \
+    huggingface-hub==0.27.1 \
+    requests==2.32.3 \
+    "nvidia-cudnn-cu12==9.*"
+
+ENV LD_LIBRARY_PATH=/usr/local/lib/python3.10/dist-packages/nvidia/cudnn/lib
+# "video" is what exposes the hardware encoder inside the container
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
+
+ARG WHISPER_MODEL=small
+RUN python3 -c "from faster_whisper import download_model; download_model('${WHISPER_MODEL}', output_dir='/models/whisper')"
+
+COPY worker.py /app/worker.py
+ENTRYPOINT ["python3", "/app/worker.py"]
+```
+
+The model is baked in because a container with no network can't pop out for one later.
+
+With the [NVIDIA container toolkit](https://github.com/NVIDIA/nvidia-container-toolkit) installed, the self-test finally said what I wanted to hear:
+
+```json
+{
+  "ctranslate2_cuda_devices": 1,
+  "model_present": true,
+  "network_blocked": true,
+  "nvenc_encode_ok": true
+}
+```
+
+That last line comes from a real two-second encode. Asking whether an encoder is *listed* is like asking whether someone owns running shoes.
+
+Then two out of four transcriptions died with `CUDA failed with error out of memory`, on an 11 GB card with about 9 GB free. I ran the same job again and it passed. I tried five variations of the container flags, and they all passed too. Nothing is as smug as an intermittent fault being watched.
+
+My suspect is another service on that machine, which loads its own models when it feels like it. I never proved it. So I did what engineers do with unproven suspects, and added a retry that takes notes. In place of that final `exec`, something like:
+
+```bash
+for attempt in 1 2 3; do
+    docker "${args[@]}" media-worker:local "$verb" ${arg:+"$arg"} && exit 0
+    nvidia-smi --query-gpu=memory.used,memory.free --format=csv,noheader >&2
+    sleep $((attempt * 20))
+done
+die "gave up after three attempts"
+```
+
+## The folder that wasn't there
+
+Recordings, transcripts and renders all live on SMB shares from the NAS, and I wanted nothing left on the workstation's own disk.
+
+There's a quiet trap in that. If a share isn't mounted, its mount point is still a perfectly good empty folder. Docker will cheerfully bind it, your renders will land on the local disk, and everything will report success. So the wrapper checks that each path really is a network share:
 
 ```bash
 require_cifs() {
     for d in "$@"; do
-        ls -- "$d" >/dev/null 2>&1 || true        # trigger an automount
+        ls -- "$d" >/dev/null 2>&1 || true        # wake an automount
         [[ $(findmnt -rno FSTYPE -T "$d") == cifs* ]] || die "$d is not a mounted SMB share"
     done
 }
+require_cifs "$OBS_DIR" "$WORK_DIR" "$OUT_DIR"
 ```
 
-A unit test confirms it refuses to run against plain directories. Reading recordings in place also means `ingest` only records a manifest. It copies nothing.
+It's my favourite function in the project. It does nothing, loudly, at exactly the right time.
 
-What still lives on the workstation's disk: the Docker image (the Whisper model is baked into it) and the scripts. Each container also gets a small RAM-backed `/tmp`.
+## My film debut, in two halves
 
-## What broke on an old GPU
+Now for the fun part. My test footage was 111 seconds of me poking at audio settings in [OBS](https://github.com/obsproject/obs-studio), with my face in the bottom-right corner. Transcribing it over the network took about 16 seconds, including starting the container and loading the model.
 
-**Pascal and CUDA.** The 1080 Ti is a Pascal card. **Documented, not re-checked:** NVIDIA's CUDA 13 dropped Pascal support, so the image uses a CUDA 12.4.1 base. Whisper runs through `faster-whisper` in `int8`. Half precision is very slow on Pascal. It also supports only the H.264 and HEVC encoders in hardware, with no AV1.
+I wrote the first edit by hand, picked a 40.8-second clip, and cropped the middle of the frame to a vertical 9:16:
 
-**Observed:** the NVIDIA driver on the host stays pinned. The `-server` driver packages are marked held, and installing Docker and the NVIDIA container toolkit did not change the driver version. A GPU passthrough test from a container saw the card, and the self-test passes:
+```bash
+ffmpeg -ss 32.4 -to 73.2 -i input.mkv \
+  -vf "crop=ih*9/16:ih,scale=1080:1920" \
+  -map 0:v:0 -map 0:a:0 -c:v h264_nvenc -c:a aac crop.mp4
+```
+
+It rendered in 15 seconds, and it was dreadful. The crop landed right on the seam between the desktop and the camera, so the viewer got part of a settings window and part of a man. Neither part was the useful one.
+
+The answer was to stop cropping one rectangle and stack two: screen on top, face underneath, and a blurred copy of the frame filling the gaps.
+
+```bash
+ffmpeg -ss 32.4 -to 73.2 -i input.mkv -filter_complex "
+  [0:v]split=3[bg][scr][cam];
+  [bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:2[blur];
+  [scr]crop=1200:1080:0:0,scale=1080:-2[top];
+  [cam]crop=716:468:1204:612,scale=1080:-2[face];
+  [blur][top]overlay=0:121[tmp];
+  [tmp][face]overlay=0:1093[v]" \
+  -map "[v]" -map 0:a:0 -c:v h264_nvenc -preset p5 -c:a aac S1.mp4
+```
+
+That took 73 to 78 seconds, roughly five times longer. It was also something I'd actually watch, which I hadn't expected to say about myself.
+
+It sounded fine, too. It wasn't. My original command had `-map 0:a`, which means *all* the audio, and OBS had recorded six tracks. The clip was carrying all six around like a man wearing every coat he owns. Most players only play the first, so my ears never noticed. `ffprobe` did:
+
+```bash
+ffprobe -v error -select_streams a \
+  -show_entries stream=index,codec_name:stream_tags=title \
+  -of csv=p=0 S1.mp4
+```
+
+One line per audio stream. If you expected one line and got six, you've met my bug. The fix is the `0:a:0` above, although "the first track" is only right until the first track is a video game. The worker has since learned to read OBS's track names and look for the microphone.
+
+## Eight seconds of "So"
+
+Whisper first gave me chunks 30 to 40 seconds long. That's fine for reading and hopeless for cutting, so I switched on word timings:
+
+```python
+from faster_whisper import WhisperModel
+
+model = WhisperModel("/models/whisper", device="cuda", compute_type="int8")
+segments, info = model.transcribe("/tmp/voice.wav", word_timestamps=True)
+
+for segment in segments:
+    for word in segment.words:
+        print(f"{word.start:7.2f} {word.end:7.2f} {word.word}")
+```
+
+And there, in black and white, was the problem with my hand-made edit:
 
 ```text
-"ctranslate2_cuda_devices": 1,
-"model_present": true,
-"network_blocked": true,
-"nvenc_encode_ok": true
+  32.64   33.16  So
+  40.71   41.23  now
+  41.23   41.31  I
+  41.31   41.45  got
 ```
 
-That last line is a real two-second hardware encode, not just a check that the encoder is listed.
+My carefully chosen opening was the word "So", followed by more than seven seconds of nothing. That's not a hook. That's a hostage video.
 
-**A dependency that quietly broke the build.** Installing `faster-whisper==1.1.0` pulled in `huggingface-hub` 2.8.0, which no longer depends on `requests`. The model-download step in the Dockerfile then failed with `ModuleNotFoundError: No module named 'requests'`. I pinned `huggingface-hub==0.27.1` and `requests==2.32.3`. The Whisper model is baked into the image because the containers run with no network.
+When the agent later made its own proposal for the same recording, it started the clip at 40.71. On "now". I'd like to say I took this well.
 
-**An address that was not the one I wrote down.** The first SSH test was rejected, and then it fell back to asking for a password. The `sshd` log said why: `Authentication tried for ... with correct key but not from a permitted host (host=..., required=...)`. The builder's address as the worker sees it was on a different subnet from the one I had assumed. When a key-based login mysteriously fails, read the server's log before you touch the key.
+The same timings drive the captions, in groups of up to four words. The core is tiny:
 
-**An intermittent GPU out-of-memory error.** **Observed:** out of four transcription runs, two failed with `CUDA failed with error out of memory`. The card has 11 GB and about 9 GB was free. An identical rerun passed, and five manual variants of the container flags all loaded the model. My suspicion is that the card is shared with another service that loads models on demand, but I have not proven it. I added a retry that logs the GPU's memory state and tries again. **Unverified:** I have not yet seen the retry fire in production.
+```python
+def caption_groups(words, size=4, max_gap=0.8):
+    group = []
+    for word in words:
+        if group and (len(group) == size or word["start"] - group[-1]["end"] > max_gap):
+            yield group
+            group = []
+        group.append(word)
+    if group:
+        yield group
+```
 
-## The first clip
+Each group becomes a line in a subtitle file, which FFmpeg burns in using [libass](https://github.com/libass/libass). Captions show exactly what Whisper heard, mind you. I said "PipeWire". It heard "pulse wire". Check your captions.
 
-The test recording is 111 seconds of a screen capture with a face camera overlaid in a corner.
+## The one button it doesn't have
 
-**Observed:** transcription took about 10 seconds when the file was on local disk, and about 16 seconds when it was read in place over SMB. These are wall-clock times including container start-up and model load. Whisper returned only three long segments, 30 to 40 seconds each. That is too coarse to cut on, so word-level timestamps are the next change.
+The agent's entire creative output is a small JSON file, an edit decision list:
 
-I wrote the first EDL by hand from the transcript, because the agent that should write it does not exist yet. It proposed one 40.8-second short.
+```json
+{
+  "version": 1,
+  "edl_id": "demo-v2",
+  "session_id": "demo",
+  "status": "proposed",
+  "sources": {"a": "obs/recording.mkv"},
+  "shorts": [{
+    "id": "S1",
+    "title": "OBS: capture audio from a single application",
+    "source": "a", "in": 40.71, "out": 72.9,
+    "layout": {
+      "mode": "stack",
+      "top":    {"x": 0,    "y": 0,   "w": 1200, "h": 1080},
+      "bottom": {"x": 1204, "y": 612, "w": 716,  "h": 468}
+    },
+    "captions": true
+  }]
+}
+```
 
-**The centred crop failed.** A vertical 9:16 crop of the centre of the frame landed on the seam between the desktop and the face camera, and showed half of each. That was the first render, and I judged it unusable.
+The important word is `proposed`. The worker refuses a submission that claims anything grander, with a check along these lines:
 
-**The stacked layout worked.** The EDL now accepts a `layout` with two regions in source pixels. The screen region goes on top, the face camera goes below it, and a blurred copy of the frame fills the leftover space. I excluded the camera from the top region so it does not appear twice. I judged the result good. The cost was higher: about 73 to 78 seconds to render a 40.8-second clip, against 15 seconds for the plain crop. That includes writing over SMB, and I did not separate the blur from the network.
+```bash
+jq -e '.status == "proposed"
+       and (has("approved_at") or has("approved_sha256") | not)' "$edl" >/dev/null \
+    || die "an agent may only propose"
+```
 
-**A bug that only `ffprobe` found.** The recording has six audio tracks. My stacked-layout command mapped `0:a`, which copies all of them, so the output had six audio streams. Most players only play the first, so it sounded fine. The fix was to map `0:a:0`. A unit test now asserts it. Check the streams of a render, not just how it sounds.
+`render` refuses anything unapproved, and there's no `approve` on the menu. At first, approving meant me editing the file on the machine by hand. Now it's a card on a board, and each proposal has a SHA-256 fingerprint, so what I approve can be matched to what gets rendered.
 
-## Captions
+## Steal the hatch, not the video code
 
-**Unverified.** I have built burned-in, word-timed captions: groups of up to four words in a bold outlined font, placed just above the seam, generated as an ASS subtitle file for only the short's time window. Unit tests cover the chunking and the filter placement. At the time of writing I have not yet rendered a captioned clip. The captions show exactly what Whisper hears, so a person reviewing the proposal also reviews the words.
+This isn't proof of safety. A bug in my validation, Docker or the kernel could still ruin the day, and nobody independent has tested it. What it does is shrink the question from "what might an agent do with a shell?" to "what might it do with seven verbs?" I can hold the second one in my head.
 
-## What I did not do
+If you build your own, the video parts are optional. Copy the shape: one restricted key, one root-owned script, a fixed list of verbs, containers with no network, and an approval step only a human can reach. I used the same mindset for a very different tool in my [Octop install write-up](/labs/install-octop-locked-down-proxmox-lxc/).
 
-- No agent writes the EDLs yet. Every proposal so far was hand-written.
-- No publishing step exists. Nothing leaves the machine without a person.
-- Only one short has been rendered. The long-form concatenation path and the cold-open hook are untested on real media.
-- The sandbox has not been tested by anyone but me.
-- The out-of-memory retry has not been seen to fire.
-- Quality judgements are mine, on one clip.
-
-If you build something like this, the pattern worth copying is not the media code. It is the narrow door: a forced command, one root-owned wrapper, a fixed list of verbs, containers that cannot reach the network, and a gate that only a person can open. If you want to see the same containment mindset applied to an agent platform, my [Octop install write-up](/labs/install-octop-locked-down-proxmox-lxc/) does it for a different tool.
+Then try to break in. If you're lucky, your own computer will be rude to you.
