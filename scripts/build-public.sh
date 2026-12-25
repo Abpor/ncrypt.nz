@@ -10,7 +10,9 @@ mkdir -p "$output"
 
 for path in \
   404.html \
+  apple-touch-icon.png \
   assets \
+  favicon.ico \
   creatorops \
   crossborder \
   index.html \
