@@ -5,9 +5,10 @@ which checks the Checkout Session with Stripe and streams the file from R2.
 
 ## One-time setup
 1. Cloudflare R2: create a private bucket `ncrypt-shop` (no public access).
-2. Cloudflare Pages `ncrypt-nz` > Settings > Bindings: R2 binding `FILES` to `ncrypt-shop`.
+2. The `FILES` binding is in `wrangler.toml`; nothing to set in the dashboard.
 3. Stripe: create a restricted key with read access to Checkout Sessions, PaymentIntents and Charges.
-   Add it as the Pages secret `STRIPE_KEY`.
+   `wrangler pages secret put STRIPE_KEY --project-name ncrypt-nz --env preview` (test key),
+   then again with `--env production` (live key). Redeploy after changing it.
 
 ## Per product
 1. Upload the ZIP to `ncrypt-shop` under the `key` listed in `PRODUCTS` in `download.js`.
