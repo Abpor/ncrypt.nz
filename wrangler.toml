@@ -1,0 +1,9 @@
+# Cloudflare Pages config. Applies to Production and Preview; overrides dashboard bindings.
+# Secrets (STRIPE_KEY) are not stored here: `wrangler pages secret put`.
+name = "ncrypt-nz"
+pages_build_output_dir = "public"
+compatibility_date = "2024-09-10"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "ncrypt-shop"
