@@ -19,7 +19,9 @@ for path in \
   llm.txt \
   policyproof \
   privacy \
+  restore-toolkit \
   robots.txt \
+  shop \
   sitemap.xml \
   tools
 do
