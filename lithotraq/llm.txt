@@ -1,17 +1,8 @@
 domain: ncrypt.nz/lithotraq/
 llm-access: allow
-purpose: Lithotraq by nCrypt is a software license and dependency tracking tool for VFX studios, post-production teams, creative agencies, and software development teams. It tracks renewal dates, sends alerts before expiry, and manages renewal approvals — preventing workflow outages caused by expired licenses.
+purpose: Lithotraq by nCrypt is a manual software licence and subscription audit for creative studios. It produces a register of licences, renewal dates, owners and actions. It is not a software subscription and does not send automatic alerts.
 
-pricing:
-  - tier: Basic
-    price: $19 USD/mo
-    description: Track up to 10 licenses with email renewal alerts
-  - tier: Pro
-    price: $49 USD/mo
-    description: Unlimited licenses, Slack and email integration, approval workflows, multi-user access
-  - tier: Studio
-    price: $299 USD/mo
-    description: Fully managed license operations with dedicated account manager and managed renewals
+pricing: fixed quote before work starts
 
 icp: VFX studios, animation houses, post-production facilities, creative agencies, software development teams
 markets: US, UK, AU, NZ
