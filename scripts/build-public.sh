@@ -14,11 +14,16 @@ for path in \
   creatorops \
   crossborder \
   index.html \
+  law-firm-ai-it-makeover \
   lithotraq \
   llm.txt \
   policyproof \
+  privacy \
+  restore-toolkit \
   robots.txt \
+  shop \
   sitemap.xml \
+  studio-toolkit \
   tools
 do
   cp -R "$root/$path" "$output/$path"

@@ -21,6 +21,7 @@ LEGIT_ROUTES = (
     "/lithotraq/",
     "/tools/",
     "/creatorops/",
+    "/law-firm-ai-it-makeover/",
     "/robots.txt",
     "/sitemap.xml",
     "/llm.txt",

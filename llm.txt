@@ -23,7 +23,12 @@ products:
     description: Travel stay planning against represented, source-backed permission rules, with a Year view, alternatives, in-app monitoring and document readiness. Pilot 0; coverage is operator-maintained and not comprehensive. Not a visa service and not legal or immigration advice. The application is at https://crossborder.ncrypt.nz/.
   - name: Lithotraq
     url: https://ncrypt.nz/lithotraq/
-    description: Software license and dependency tracking for studios and production teams. Plans from $19 USD/mo.
+    description: Manual software licence and subscription audit for creative studios. Fixed quote before work starts.
+
+services:
+  - name: Law Firm AI & IT Makeover
+    url: https://ncrypt.nz/law-firm-ai-it-makeover/
+    description: Practical IT foundations, responsible AI adoption, workflow automation and a prioritised roadmap for New Zealand law firms. Scoped through an initial conversation; no fixed price published. Not legal advice and no compliance guarantee.
 
 labs: nCrypt Labs publishes practical technical field notes at https://ncrypt.nz/labs/ (Atom feed: https://ncrypt.nz/labs/feed.xml). Example: "Self-host an automated job seeker stack" at https://ncrypt.nz/labs/self-host-automated-job-seeker-stack/.
 

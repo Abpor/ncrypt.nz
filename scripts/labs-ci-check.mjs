@@ -18,7 +18,7 @@ import { buildLabs, mediaRefKeys, parseFrontMatter, renderMarkdown } from './bui
 const ARTICLE = /^content\/labs\/([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 const CMS_BRANCH = /^cms\/labs\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg']);
-const TOP_LEVEL = new Set(['404.html', 'assets', 'creatorops', 'crossborder', 'index.html', 'labs', 'lithotraq', 'llm.txt', 'policyproof', 'robots.txt', 'sitemap.xml', 'tools']);
+const TOP_LEVEL = new Set(['404.html', 'assets', 'creatorops', 'crossborder', 'index.html', 'labs', 'law-firm-ai-it-makeover', 'lithotraq', 'llm.txt', 'policyproof', 'privacy', 'restore-toolkit', 'robots.txt', 'shop', 'sitemap.xml', 'studio-toolkit', 'tools']);
 const REQUIRED = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'labs/index.html', 'labs/assets/labs.css', 'labs/admin/index.html', 'labs/admin/config.yml'];
 const SECRET_PATTERNS = [
   /ghp_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/,

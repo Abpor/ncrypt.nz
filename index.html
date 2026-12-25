@@ -10,12 +10,13 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ncrypt.nz/" />
+  <meta property="og:image" content="https://ncrypt.nz/assets/images/og.png" />
   <meta property="og:title" content="Fixed-Scope Technical Implementation Projects | nCrypt" />
   <meta property="og:description" content="Defined migrations, integrations, workflow remediation and technical recovery projects, scoped and handed over clearly." />
   <meta property="og:site_name" content="nCrypt" />
 
   <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Fixed-Scope Technical Implementation Projects | nCrypt" />
   <meta name="twitter:description" content="Defined migrations, integrations, workflow remediation and technical recovery projects." />
   <meta name="twitter:site" content="@ncryptnz" />
@@ -59,7 +60,8 @@
   }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css" />
 
   <style>
@@ -73,8 +75,6 @@
       --text: #e8f0ec;
       --muted: #7a9488;
       --danger: #ff4d6d;
-      --mono: 'DM Mono', monospace;
-      --display: 'Syne', sans-serif;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -84,7 +84,7 @@
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: var(--mono);
+      font-family: var(--type-font-mono);
       font-size: 15px;
       line-height: 1.7;
       overflow-x: hidden;
@@ -118,8 +118,8 @@
     }
 
     .nav-logo {
-      font-family: var(--display);
-      font-weight: 800;
+      font-family: var(--type-font-display);
+      font-weight: 700;
       font-size: 1.2rem;
       color: var(--accent);
       text-decoration: none;
@@ -200,10 +200,10 @@
     }
 
     h1 {
-      font-family: var(--display);
-      font-weight: 800;
+      font-family: var(--type-font-display);
+      font-weight: 700;
       font-size: clamp(2.4rem, 5.5vw, 4.2rem);
-      line-height: 1.05;
+      line-height: 1.2;
       letter-spacing: -0.03em;
       color: var(--text);
       margin-bottom: 1.5rem;
@@ -235,7 +235,7 @@
       gap: 0.5rem;
       background: var(--accent);
       color: #000;
-      font-family: var(--mono);
+      font-family: var(--type-font-mono);
       font-weight: 500;
       font-size: 0.85rem;
       letter-spacing: 0.05em;
@@ -253,7 +253,7 @@
       gap: 0.5rem;
       background: transparent;
       color: var(--text);
-      font-family: var(--mono);
+      font-family: var(--type-font-mono);
       font-size: 0.85rem;
       letter-spacing: 0.05em;
       padding: 0.85rem 1.8rem;
@@ -288,7 +288,7 @@
     }
 
     .problem-card h3 {
-      font-family: var(--display);
+      font-family: var(--type-font-display);
       font-size: 1rem;
       font-weight: 600;
       color: var(--text);
@@ -347,8 +347,8 @@
     }
 
     h2 {
-      font-family: var(--display);
-      font-weight: 800;
+      font-family: var(--type-font-display);
+      font-weight: 700;
       font-size: clamp(1.6rem, 3vw, 2.4rem);
       letter-spacing: -0.025em;
       color: var(--text);
@@ -420,7 +420,7 @@
     }
 
     .product-card h3 {
-      font-family: var(--display);
+      font-family: var(--type-font-display);
       font-size: 1.25rem;
       font-weight: 700;
       color: var(--text);
@@ -471,7 +471,7 @@
     }
 
     .about-text h3 {
-      font-family: var(--display);
+      font-family: var(--type-font-display);
       font-size: 1.1rem;
       font-weight: 700;
       color: var(--text);
@@ -577,8 +577,8 @@
     }
 
     .footer-logo {
-      font-family: var(--display);
-      font-weight: 800;
+      font-family: var(--type-font-display);
+      font-weight: 700;
       color: var(--accent);
       font-size: 1rem;
     }
@@ -625,34 +625,8 @@
   </style>
   <link rel="stylesheet" href="/assets/typography.css" />
 
-  <!-- Microsoft Clarity -->
-  <script type="text/javascript">
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "so1x1u75w3");
-  </script>
-  <script async defer src="https://app.visitortracking.com/assets/js/tracer.js" > </script>
-  <script>
-    function init_tracer() {
-      try {
-        if (typeof Tracer !== "function") return;
-        new Tracer({
-          websiteId : 'd4232a2c-7f94-4ef8-9172-511d931576b1',
-          async : true,
-          debug : false
-        });
-      } catch (e) { /* optional analytics must not break the page */ }
-    }
-  </script> 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZC6K0BLN8K"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-ZC6K0BLN8K');
-  </script>
+  <script src="/assets/trackers.js" defer></script>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
 </head>
 <body>
 
@@ -667,7 +641,7 @@
       <li><a href="/tools/">Tools</a></li>
       <li><a href="/labs/">Labs</a></li>
       <li><a href="#about">About</a></li>
-      <li><a href="#audit" class="nav-cta" data-track="audit_cta_clicked">Free Scoping Call →</a></li>
+      <li><a href="#audit" class="nav-cta" data-track="audit_cta_clicked">Book a free scoping call →</a></li>
     </ul>
   </nav>
 
@@ -681,7 +655,7 @@
         for established businesses and agency partners.
       </p>
       <div class="hero-actions">
-        <a href="#audit" class="btn-primary" data-track="audit_cta_clicked"><i class="fas fa-search"></i> Book a Free Project Scoping Call</a>
+        <a href="#audit" class="btn-primary" data-track="audit_cta_clicked"><i class="fas fa-search"></i> Book a free scoping call</a>
         <a href="#products" class="btn-secondary">See What We Do →</a>
       </div>
       <p style="margin-top:2rem; font-size:0.82rem; color:var(--muted);">
@@ -724,7 +698,7 @@
     <div class="section-inner">
       <div class="section-label">// Products</div>
       <h2>Ways to keep operations in order</h2>
-      <p class="section-sub">nCrypt is the company behind CreatorOps (ongoing remote technical operations), PolicyProof (evidence management), CrossBorder (travel stay planning) and Lithotraq (licence tracking).</p>
+      <p class="section-sub">nCrypt is the company behind CreatorOps (ongoing remote technical operations), PolicyProof (evidence management), CrossBorder (travel stay planning) and Lithotraq (licence audits).</p>
 
       <div class="products-grid">
         <a href="https://creatorops.nz/" class="product-card">
@@ -748,7 +722,7 @@
         <a href="/lithotraq/" class="product-card alt">
           <span class="product-badge">Layer 2 — Stability</span>
           <h3>Lithotraq</h3>
-          <p>License and dependency tracking for studios and production teams. We watch every renewal date, flag every approaching expiry, and make sure nothing expires quietly mid-project.</p>
+          <p>A manual software licence audit for studios and production teams: what you pay for, when it renews and who owns it.</p>
           <span class="product-link">Explore Lithotraq <i class="fas fa-arrow-right"></i></span>
         </a>
       </div>
@@ -795,7 +769,7 @@
             </div>
           </div>
           <div class="audit-actions">
-            <a href="#booking" class="btn-primary" data-track="audit_cta_clicked" style="width:100%; justify-content: center;"><i class="fas fa-calendar"></i> Book Free Scoping Call</a>
+            <a href="#booking" class="btn-primary" data-track="audit_cta_clicked" style="width:100%; justify-content: center;"><i class="fas fa-calendar"></i> Book a free scoping call</a>
             <a href="mailto:hello@ncrypt.nz" class="btn-secondary" style="width:100%; justify-content: center;"><i class="fas fa-envelope"></i> Email Us Directly</a>
             <p class="audit-price">Free. No credit card.</p>
           </div>
@@ -831,6 +805,7 @@
         <li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
         <li><a href="https://github.com/Abpor/" target="_blank">GitHub</a></li>
         <li><a href="https://www.youtube.com/@ncryptnz" target="_blank">YouTube</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
       </ul>
       <p class="footer-copy">&copy; 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p>
     </div>
