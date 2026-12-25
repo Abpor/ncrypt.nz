@@ -5,6 +5,7 @@
 // Payment Link metadata `sku` selects the file. Add one line per product.
 const PRODUCTS = {
   'restore-toolkit': { key: 'restore-toolkit/ncrypt-restore-evidence-v1.zip', name: 'Restore Verification Toolkit' },
+  'studio-toolkit': { key: 'studio-toolkit/ncrypt-studio-continuity-v1.zip', name: 'Studio Infrastructure Continuity Toolkit' },
 };
 
 const DAYS_VALID = 30;
