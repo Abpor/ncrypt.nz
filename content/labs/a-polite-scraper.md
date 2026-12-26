@@ -2,7 +2,7 @@
 title: 'A Polite Scraper: One Queue per Shop, and Stop Means Stop'
 slug: a-polite-scraper
 description: 'A shop refused our price scraper, so I taught it manners: one shared queue per shop, delays that adapt, product feeds instead of pages, and a stop that sticks.'
-date: 2027-02-11
+date: 2027-01-30
 author: nCrypt Labs
 category: Automation
 tags:
