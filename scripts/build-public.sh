@@ -16,6 +16,7 @@ for path in \
   creatorops \
   crossborder \
   index.html \
+  it-ownership-register \
   law-firm-ai-it-makeover \
   lithotraq \
   llm.txt \
