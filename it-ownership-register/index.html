@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <title>Who is responsible for IT in your business? IT Ownership Register | nCrypt</title>
 <meta name="description" content="Find the IT jobs nobody owns, see who is carrying the rest, and give the other owners one page to decide on.">
 <link rel="canonical" href="https://ncrypt.nz/it-ownership-register/">
@@ -11,6 +10,9 @@
   body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
   h1,h2{line-height:1.2}h2{margin-top:2.5rem}a{color:#1a56b0}nav a{margin-right:1rem}
   img{max-width:100%;height:auto;border:1px solid #c9d4e0}
+  .buy{display:inline-block;padding:.75rem 1.25rem;border-radius:5px;border:0;background:#1d5c8f;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+  input[type=email]{font:inherit;padding:.6rem;width:100%;max-width:20rem;box-sizing:border-box}
+  .hp{position:absolute;left:-999em}
   @media (prefers-color-scheme:dark){body{color:#e6e9ec;background:#14171a}a{color:#8ab4f8}}
 </style>
 <script src="/assets/trackers.js" defer></script>
@@ -22,6 +24,8 @@
 <h1>Somehow you became the IT person. Who else is responsible?</h1>
 <p>You set up the email. You know the domain password. People message you when the Wi-Fi drops. Nobody agreed to any of it, and if you are away, nobody else can do it.</p>
 <p>The IT Ownership Register lists the jobs, shows which have nobody accountable and who is carrying the rest, and gives you one page to put in front of the other owners.</p>
+<p><strong>NZ$19</strong>, one-time, for use inside your own organisation.</p>
+<p><a class="buy" href="https://buy.stripe.com/dRm8wP04tfpM0hed0Fbo402">Buy for NZ$19</a> &nbsp; or <a href="#free">get the one-page version free</a></p>
 
 <h2>How can my team use accounts the business controls?</h2>
 <p>Register a domain name in the business's name. Then use a business email and file service, such as Google Workspace or Microsoft 365, where an administrator creates and removes each person's account. Name a second administrator. A free personal account with your business name in it still belongs to the person who made it.</p>
@@ -52,8 +56,18 @@
 </ul>
 <p>It records what you tell it. It is not an audit, security assessment or certification. Checked in LibreOffice, not yet in Microsoft Excel.</p>
 
-<h2>Availability</h2>
-<p>Not on sale yet. To be told when it is, email <a href="mailto:hello@ncrypt.nz?subject=Tell%20me%20when%20the%20IT%20Ownership%20Register%20is%20available">hello@ncrypt.nz</a>. We will use your address only for that.</p>
+<h2 id="free">Free: the "Who must be responsible" page</h2>
+<p>One page listing the IT jobs that each need a named person and a backup, with what happens if nobody holds them. Put it in front of the other owners.</p>
+<form method="post" action="/shop/free">
+  <p><label for="email">Your email address</label><br><input type="email" id="email" name="email" autocomplete="email" required maxlength="254"></p>
+  <p class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
+  <p><label><input type="checkbox" name="consent" value="yes" required> Email me occasional IT tips and product news from nCrypt. I can unsubscribe at any time.</label></p>
+  <p><button class="buy" type="submit">Download the free page</button></p>
+</form>
+<p>NCRYPT LIMITED stores your address to send those emails. To unsubscribe or have it deleted, email <a href="mailto:hello@ncrypt.nz">hello@ncrypt.nz</a>. See <a href="/privacy/">privacy</a>.</p>
+
+<h2>Refunds and disputes</h2>
+<p>There are no change-of-mind refunds. Your rights under the Consumer Guarantees Act and Fair Trading Act still apply. See <a href="/shop/terms/">terms, refunds and dispute resolution</a>.</p>
 </main>
 <footer><p>NCRYPT LIMITED &middot; NZ company number 8234662 &middot; Founder: Rob Parkes &middot; <a href="mailto:hello@ncrypt.nz">hello@ncrypt.nz</a> &middot; <a href="/privacy/">Privacy</a></p></footer>
 </body>
