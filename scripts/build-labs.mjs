@@ -4,6 +4,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LABS_SCHEMA } from './labs-schema.mjs';
 
+// Articles with a matching guide link to it.
+const KIT_LINKS = {
+  'proxmox-backup-restore-verification': ['/restore-toolkit/', 'Record your restore tests: Restore Verification Toolkit'],
+  'rebuild-magento-after-compromise': ['/guides/online-shop-checkout-security/', 'Free check: is your shop checkout compromised?'],
+};
+const kitLink = (slug) => (KIT_LINKS[slug] ? `<p class="kit-link"><a href="${KIT_LINKS[slug][0]}">${KIT_LINKS[slug][1]}</a></p>` : '');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg']);
 const SAFE_SCHEMES = new Set(['https:', 'http:', 'mailto:']);
@@ -436,7 +442,7 @@ function nav() {
 }
 
 function footer() {
-  return `<footer><div><a class="brand" href="/">n<span>Crypt</span></a><ul><li><a href="https://creatorops.nz/">CreatorOps</a></li><li><a href="/policyproof/">PolicyProof</a></li><li><a href="/crossborder/">CrossBorder</a></li><li><a href="/lithotraq/">Lithotraq</a></li><li><a href="/tools/">Tools</a></li><li><a href="/labs/">Labs</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="https://robertparkes.com/">Rob Parkes</a></li><li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://github.com/Abpor/" rel="noopener noreferrer">GitHub</a></li><li><a href="https://www.youtube.com/@ncryptnz" rel="noopener noreferrer">YouTube</a></li></ul><p>© 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p></div></footer>`;
+  return `<footer><div><a class="brand" href="/">n<span>Crypt</span></a><ul><li><a href="https://creatorops.nz/">CreatorOps</a></li><li><a href="/policyproof/">PolicyProof</a></li><li><a href="/crossborder/">CrossBorder</a></li><li><a href="/lithotraq/">Lithotraq</a></li><li><a href="/guides/">Guides</a></li><li><a href="/tools/">Tools</a></li><li><a href="/labs/">Labs</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="https://robertparkes.com/">Rob Parkes</a></li><li><a href="https://www.linkedin.com/in/robert-parkes-ncrypt/" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://github.com/Abpor/" rel="noopener noreferrer">GitHub</a></li><li><a href="https://www.youtube.com/@ncryptnz" rel="noopener noreferrer">YouTube</a></li></ul><p>© 2025 nCrypt. Fixed-scope technical implementation. New Zealand–based, globally delivered.</p></div></footer>`;
 }
 
 // Analytics for published pages only (preview and branch builds never carry it). The shared tags live in assets/trackers.js;
@@ -502,7 +508,7 @@ function articlePage(article, related, preview, feed) {
   const tags = article.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join('');
   const relatedHtml = related.length ? `<aside class="related" aria-labelledby="related-title"><h2 id="related-title">Related field notes</h2><ul>${related.map((item) => `<li><a href="/labs/${item.slug}/">${escapeHtml(item.title)}</a><span>${escapeHtml(item.category)} · ${formatDate(item.date)}</span></li>`).join('')}</ul></aside>` : '';
   const cover = article.cover ? `<figure class="cover"><img src="${article.cover.url}" alt="${escapeHtml(article.cover_alt)}"${article.cover.width ? ` width="${article.cover.width}" height="${article.cover.height}"` : ''}></figure>` : '';
-  const body = `<main id="main"><div class="article-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/labs/">Labs</a></li><li aria-current="page">${escapeHtml(article.title)}</li></ol></nav><article><header class="article-header"><p class="eyebrow">${escapeHtml(article.category)} · ${article.readingTime} min read</p><h1>${escapeHtml(article.title)}</h1><p class="dek">${escapeHtml(article.description)}</p><div class="byline"><span>By ${escapeHtml(article.author)}</span>${articleDates(article)}</div><div class="tags">${tags}</div></header>${cover}${article.rendered.toc}<div class="prose">${article.rendered.html}</div></article>${relatedHtml}<aside class="article-cta"><p><strong>Have a defined technical project?</strong> Bring the current state, constraints and desired outcome.</p><a href="https://ncrypt.nz/#audit">Book a free project scoping call →</a></aside></div></main>`;
+  const body = `<main id="main"><div class="article-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/labs/">Labs</a></li><li aria-current="page">${escapeHtml(article.title)}</li></ol></nav><article><header class="article-header"><p class="eyebrow">${escapeHtml(article.category)} · ${article.readingTime} min read</p><h1>${escapeHtml(article.title)}</h1><p class="dek">${escapeHtml(article.description)}</p><div class="byline"><span>By ${escapeHtml(article.author)}</span>${articleDates(article)}</div><div class="tags">${tags}</div></header>${cover}${article.rendered.toc}<div class="prose">${article.rendered.html}</div></article>${relatedHtml}${kitLink(article.slug)}<aside class="article-cta"><p><strong>Have a defined technical project?</strong> Bring the current state, constraints and desired outcome.</p><a href="https://ncrypt.nz/#audit">Book a free project scoping call →</a></aside></div></main>`;
   const publicationMeta = isPublished ? `<meta property="article:published_time" content="${article.date}"><meta property="article:modified_time" content="${modified}">` : '';
   const meta = `<meta property="og:type" content="article">${publicationMeta}${article.tags.map((tag) => `<meta property="article:tag" content="${escapeHtml(tag)}">`).join('')}<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">${image ? `<meta property="og:image" content="${image}"><meta name="twitter:image" content="${image}">` : ''}`;
   return pageShell({ title: `${article.title} | nCrypt Labs`, description: article.description, canonical: url, body, meta, jsonLd: [breadcrumb, schema], preview, feed, analytics: feed });
