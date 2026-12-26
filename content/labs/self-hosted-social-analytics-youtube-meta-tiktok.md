@@ -2,7 +2,7 @@
 title: 'Self-Hosting a Social Analytics Stack for YouTube, Meta and TikTok: A Build Log'
 slug: self-hosted-social-analytics-youtube-meta-tiktok
 description: 'I built my own social analytics with Python, SQLite and systemd, then found two of my brands had identical numbers. The build, the code and the wrong turns.'
-date: 2027-02-02
+date: 2027-01-23
 author: nCrypt Labs
 category: Automation
 tags:
