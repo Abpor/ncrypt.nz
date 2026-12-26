@@ -2,7 +2,7 @@
 title: 'Why your sitemap.xml and robots.txt redirect to /login (and how to fix it)'
 slug: sitemap-robots-txt-redirect-to-login
 description: 'Google can''t index what it can''t fetch. If sitemap.xml and robots.txt return a 302 to /login, your auth gate is eating them. Here''s the check and the fix.'
-date: 2027-01-14
+date: 2027-01-12
 author: nCrypt Labs
 category: Reliability
 tags:
