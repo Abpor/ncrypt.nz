@@ -2,7 +2,7 @@
 title: 'Two people, one broken submarine, walkie-talkies only: Sync or Sink'
 slug: sync-or-sink-two-player-submarine-co-op
 description: 'We played Sync or Sink, a two-player co-op game where a captain and an engineer keep a failing submarine running by voice alone. Here is how the roles work, what sank us and what.'
-date: 2027-02-25
+date: 2027-02-09
 author: nCrypt Labs
 category: Gaming
 tags:
