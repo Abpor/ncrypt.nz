@@ -2,7 +2,7 @@
 title: '8 MB to 148 KB: The Page That Sent Everything at Once'
 slug: eight-megabytes-to-148-kilobytes
 description: 'A category page grew with the catalogue until it was 8 MB of HTML. The fix was to stop sending everything.'
-date: 2027-02-16
+date: 2027-02-02
 author: nCrypt Labs
 category: Reliability
 tags:
