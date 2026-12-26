@@ -2,7 +2,7 @@
 title: 'Ollama in a Proxmox VM: Giving an Old GTX 1080 Ti a New Job'
 slug: ollama-proxmox-vm-gpu-passthrough-gtx-1080-ti
 description: 'I wanted local AI without leaving the gaming PC on all day. GPU passthrough was the easy part. Then came apt, and a port that ignored me.'
-date: 2027-04-06
+date: 2027-02-27
 author: nCrypt Labs
 category: AI
 tags:
