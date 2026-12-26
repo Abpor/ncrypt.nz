@@ -13,6 +13,7 @@ for path in \
   apple-touch-icon.png \
   assets \
   favicon.ico \
+  guides \
   creatorops \
   crossborder \
   index.html \

@@ -26,11 +26,5 @@ Run a test-mode link against a preview deployment: pay, download, refund, confir
 From the repository root, so `functions/` is included:
 `sh scripts/build-public.sh && npx wrangler@4 pages deploy public --project-name ncrypt-nz --branch main`
 
-## Free page and email sign-ups
-`functions/shop/free.js` (POST `/shop/free`) streams `free/who-must-be-responsible.pdf` from `ncrypt-shop`
-and stores each opted-in address as `optins/<email>.json`. Read the list in the Cloudflare R2 dashboard.
-To unsubscribe or delete someone, delete that object. Every email sent must name nCrypt and offer unsubscribe.
-Addresses are not verified.
-
 ## Test
-`node --test tests/shop/download.test.mjs tests/shop/free.test.mjs`
+`node --test tests/shop/download.test.mjs`

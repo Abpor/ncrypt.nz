@@ -32,6 +32,14 @@ services:
 
 labs: nCrypt Labs publishes practical technical field notes at https://ncrypt.nz/labs/ (Atom feed: https://ncrypt.nz/labs/feed.xml). Example: "Self-host an automated job seeker stack" at https://ncrypt.nz/labs/self-host-automated-job-seeker-stack/.
 
+guides: Problem-led guides and downloadable kits at https://ncrypt.nz/guides/
+  - Someone is leaving. What can they still open? https://ncrypt.nz/guides/staff-leaver-checklist/
+  - What is your team paying for AI, and what goes into it? https://ncrypt.nz/guides/ai-tool-spend/
+  - Would you know tonight if a disk or a backup failed? https://ncrypt.nz/guides/homelab-monitoring/
+  - Deleted something in Microsoft 365? Check you can get it back before you need to. https://ncrypt.nz/guides/microsoft-365-recover-deleted-files/
+  - Worried something has been added to your shop's checkout? https://ncrypt.nz/guides/online-shop-checkout-security/
+  - Who is responsible for IT in your business? https://ncrypt.nz/it-ownership-register/
+
 owner: Rob Parkes (@abpor)
 contact: hello@ncrypt.nz
 location: Auckland, New Zealand

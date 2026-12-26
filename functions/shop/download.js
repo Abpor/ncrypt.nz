@@ -7,6 +7,9 @@ const PRODUCTS = {
   'restore-toolkit': { key: 'restore-toolkit/ncrypt-restore-evidence-v1.zip', name: 'Restore Verification Toolkit' },
   'studio-toolkit': { key: 'studio-toolkit/ncrypt-studio-continuity-v1.zip', name: 'Studio Infrastructure Continuity Toolkit' },
   'it-ownership-register': { key: 'it-ownership-register/ncrypt-it-ownership-register-v1.zip', name: 'IT Ownership Register' },
+  'starter-leaver': { key: 'starter-leaver/ncrypt-starter-leaver-kit-v1.zip', name: 'Starter and Leaver Kit' },
+  'ai-spend': { key: 'ai-spend/ncrypt-ai-spend-workbook-v1.zip', name: 'AI Spend Workbook' },
+  homelab: { key: 'homelab/ncrypt-homelab-monitoring-pack-v1.zip', name: 'Homelab Monitoring Pack' },
 };
 
 const DAYS_VALID = 30;
