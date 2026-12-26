@@ -2,7 +2,7 @@
 title: 'Refusing to Guess: Matching Messy Shop Titles to a Product Catalogue'
 slug: refusing-to-guess-product-title-matching
 description: 'A title matcher that scored well was confidently wrong. The story of what broke, with the TypeScript rules and tests that replaced "best score wins".'
-date: 2027-02-09
+date: 2027-01-28
 author: nCrypt Labs
 category: Reliability
 tags:
