@@ -2,7 +2,7 @@
 title: 'Docker published ports skip your firewall: use DOCKER-USER'
 slug: docker-published-ports-skip-your-firewall
 description: 'Binding to an internal IP limits where a container port listens, not who can reach it. A small DOCKER-USER rule that survives reboots does the rest.'
-date: 2027-03-23
+date: 2027-02-23
 author: nCrypt Labs
 category: Security
 tags:
