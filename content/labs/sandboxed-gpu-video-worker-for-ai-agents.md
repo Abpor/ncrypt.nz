@@ -2,7 +2,7 @@
 title: 'Letting an AI Agent Use a GPU Box Safely: A Sandboxed Whisper and FFmpeg Worker'
 slug: sandboxed-gpu-video-worker-for-ai-agents
 description: 'I wanted an AI agent to edit my videos without handing it my GPU box. The build: one SSH key, a short list of verbs, sealed containers and an ageing GTX 1080 Ti.'
-date: 2027-01-21
+date: 2027-01-16
 author: nCrypt Labs
 category: AI
 tags:
