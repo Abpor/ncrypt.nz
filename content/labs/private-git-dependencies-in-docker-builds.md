@@ -2,7 +2,7 @@
 title: 'Private Git dependencies in Docker builds, without leaking the key'
 slug: private-git-dependencies-in-docker-builds
 description: 'BuildKit SSH mounts, a read-only deploy key and a one-line Git rewrite for the SSH host alias that does not exist inside your build.'
-date: 2027-03-25
+date: 2027-03-09
 author: nCrypt Labs
 category: Security
 tags:
