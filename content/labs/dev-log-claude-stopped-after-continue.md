@@ -2,7 +2,7 @@
 title: 'Dev log: we told Claude to continue, and it had other ideas'
 slug: dev-log-claude-stopped-after-continue
 description: 'We typed one word, "continue", and Claude appeared to lose its will to live. The story, the likely suspects, and the scripts that make picking work back up less of a gamble.'
-date: 2027-03-04
+date: 2027-02-13
 author: nCrypt Labs
 category: AI
 tags:
