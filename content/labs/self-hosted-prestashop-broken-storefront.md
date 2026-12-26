@@ -2,7 +2,7 @@
 title: 'Self-hosted PrestaShop: great back end, broken storefront'
 slug: self-hosted-prestashop-broken-storefront
 description: 'We tried PrestaShop as a self-hosted online shop in 2025. The back end was simple and easy to follow, but an image type error stopped the storefront from loading.'
-date: 2027-02-23
+date: 2027-02-06
 author: nCrypt Labs
 category: Homelab
 tags:
