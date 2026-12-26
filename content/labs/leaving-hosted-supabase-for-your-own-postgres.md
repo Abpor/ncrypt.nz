@@ -2,7 +2,7 @@
 title: 'Leaving Hosted Supabase for Your Own Postgres'
 slug: leaving-hosted-supabase-for-your-own-postgres
 description: 'A small database with a big transfer bill: finding the cause, moving to self-hosted Postgres and PostgREST, and the chores that came home with it.'
-date: 2027-02-18
+date: 2027-02-04
 author: nCrypt Labs
 category: Automation
 tags:
