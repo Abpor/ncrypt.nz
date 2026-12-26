@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab monitoring checklist: what to watch and when to alert | nCrypt</title>
+<meta name="description" content="Twelve homelab checks with starting alert thresholds, and a register to prove each alert reaches you.">
+<link rel="canonical" href="https://ncrypt.nz/guides/homelab-monitoring/">
+<style>
+  body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
+  h1,h2{line-height:1.2}h2{margin-top:2rem}a{color:#1a56b0}nav a{margin-right:1rem}
+  .buy{display:inline-block;padding:.75rem 1.25rem;border-radius:5px;background:#1d5c8f;color:#fff;font-weight:700;text-decoration:none}
+  @media (prefers-color-scheme:dark){body{color:#e6e9ec;background:#14171a}a{color:#8ab4f8}}
+</style>
+<script src="/assets/trackers.js" defer></script>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<meta property="og:image" content="https://ncrypt.nz/assets/images/og.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What should I monitor first?", "acceptedAnswer": {"@type": "Answer", "text": "Disk health, free space and whether backups ran. Add a restore test, since a backup that ran is not a backup that restores."}}, {"@type": "Question", "name": "When should a disk alert me?", "acceptedAnswer": {"@type": "Answer", "text": "As a starting point: any pending or reallocated sector, a failed self-test or a wear warning, and more than 80% full."}}, {"@type": "Question", "name": "Who monitors the monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Run monitoring on a second machine and add a heartbeat and an outside check, so a dead host or internet cut is noticed."}}, {"@type": "Question", "name": "Which monitoring tool do I need?", "acceptedAnswer": {"@type": "Answer", "text": "The pack does not require one. It records what you watch and whether the alert arrives, whatever tool sends it."}}]}</script>
+</head>
+<body>
+<nav><a href="/">nCrypt</a><a href="/guides/">Guides</a><a href="/labs/">Labs</a></nav>
+<main>
+<h1>Would you know tonight if a disk or a backup failed?</h1>
+<p>Watch disk health, free space, backup runs, restores, power, certificates and whether the monitor itself is alive. Then force each alert once, because an untested alert is a guess.</p>
+<p><a class="buy" href="https://buy.stripe.com/14A00j9F30uSe849Otbo405">Homelab Monitoring Pack: NZ$19</a></p>
+
+<h2>What should I monitor first?</h2>
+<p>Disk health, free space and whether backups ran. Add a restore test, since a backup that ran is not a backup that restores.</p>
+
+<h2>When should a disk alert me?</h2>
+<p>As a starting point: any pending or reallocated sector, a failed self-test or a wear warning, and more than 80% full.</p>
+
+<h2>Who monitors the monitor?</h2>
+<p>Run monitoring on a second machine and add a heartbeat and an outside check, so a dead host or internet cut is noticed.</p>
+
+<h2>Which monitoring tool do I need?</h2>
+<p>The pack does not require one. It records what you watch and whether the alert arrives, whatever tool sends it.</p>
+
+<h2>What is in the Homelab Monitoring Pack?</h2>
+<ul>
+  <li>Twelve checks with starting thresholds</li>
+  <li>A record of where each alert goes and when you tested it</li>
+  <li>A short guide to alerts you will actually see</li>
+  <li>A completed example</li>
+</ul>
+<p>NZ$19, one-time, for use inside your own organisation. It records what you tell it; it is not an audit or certification. Checked in LibreOffice, not yet in Microsoft Excel.</p>
+<p><a class="buy" href="https://buy.stripe.com/14A00j9F30uSe849Otbo405">Buy for NZ$19</a></p>
+<p>There are no change-of-mind refunds. Your rights under the Consumer Guarantees Act and Fair Trading Act still apply. See <a href="/shop/terms/">terms, refunds and dispute resolution</a>.</p>
+</main>
+<footer><p>NCRYPT LIMITED &middot; NZ company number 8234662 &middot; <a href="mailto:hello@ncrypt.nz">hello@ncrypt.nz</a> &middot; <a href="/privacy/">Privacy</a></p></footer>
+</body>
+</html>
