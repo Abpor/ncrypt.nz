@@ -2,7 +2,7 @@
 title: 'Will it fit? One server rack, one cupboard and ten hours of optimism'
 slug: will-it-fit-homelab-server-rack-depth-rails
 description: 'A flat-pack server rack, a bolt that could not be tightened, rails that hated me and a cupboard with a sliding door. Plus the depth sums to do before you start.'
-date: 2027-03-16
+date: 2027-02-20
 author: nCrypt Labs
 category: Homelab
 tags:
