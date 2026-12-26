@@ -2,7 +2,7 @@
 title: 'Installing Proxmox VE on a New Server, and the RAID That Refused to Exist'
 slug: install-proxmox-ve-new-server-nvme-raid-zfs
 description: 'Rufus, a USB stick and two attempts got Proxmox running. Then I tried to mirror two NVMe drives in the BIOS and lost an argument with a chipset.'
-date: 2027-04-08
+date: 2027-03-02
 author: nCrypt Labs
 category: Homelab
 tags:
