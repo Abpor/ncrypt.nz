@@ -2,7 +2,7 @@
 title: 'First-deploy traps: the R2 endpoint and the runbook in my env file'
 slug: first-deploy-traps-env-files-and-r2-endpoints
 description: 'The failures on deploy night were not clever bugs. An endpoint URL with a bucket on the end, and prose pasted where only commands should go.'
-date: 2027-03-30
+date: 2027-03-11
 author: nCrypt Labs
 category: Reliability
 tags:
