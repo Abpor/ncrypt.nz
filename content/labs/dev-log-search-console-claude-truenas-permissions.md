@@ -2,7 +2,7 @@
 title: 'Dev log: we bought too many domains, so Claude got the Search Console job'
 slug: dev-log-search-console-claude-truenas-permissions
 description: 'One day we set up a pile of new domains. The next, Google had to be told about all of them. The story, plus the prompts, checks and scripts for doing it in bulk.'
-date: 2027-03-11
+date: 2027-02-18
 author: nCrypt Labs
 category: Automation
 tags:
