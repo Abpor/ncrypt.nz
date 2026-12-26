@@ -2,7 +2,7 @@
 title: 'Dev log: we only wanted to edit a video, so naturally we rebuilt the NAS permissions'
 slug: dev-log-truenas-permissions-davinci-resolve-linux
 description: 'We opened DaVinci Resolve on Linux to edit one video and ended up deep in recursive TrueNAS permissions. The story, the commands and a script to check the result.'
-date: 2027-03-09
+date: 2027-02-16
 author: nCrypt Labs
 category: Homelab
 tags:
