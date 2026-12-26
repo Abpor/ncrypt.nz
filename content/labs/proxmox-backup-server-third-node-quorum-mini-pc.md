@@ -2,7 +2,7 @@
 title: 'Proxmox Backup Server on a Third Cluster Node: Fixing Quorum With a Mini PC'
 slug: proxmox-backup-server-third-node-quorum-mini-pc
 description: 'Two Proxmox nodes make a cluster that panics when one naps. An idle mini PC fixed the voting and became the backup server too.'
-date: 2027-04-13
+date: 2027-03-04
 author: nCrypt Labs
 category: Homelab
 tags:
