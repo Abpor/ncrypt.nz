@@ -2,7 +2,7 @@
 title: 'Moving two small SaaS apps off a hosting control panel'
 slug: two-small-saas-apps-off-a-control-panel
 description: 'One Compose stack per app, its own database, an existing Cloudflare Tunnel, and nothing copied from the old host.'
-date: 2027-03-18
+date: 2027-03-06
 author: nCrypt Labs
 category: Homelab
 tags:
