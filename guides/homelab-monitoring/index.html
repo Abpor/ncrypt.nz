@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homelab monitoring checklist: what to watch and when to alert | nCrypt</title>
-<meta name="description" content="Twelve homelab checks with starting alert thresholds, and a register to prove each alert reaches you.">
+<title>Homelab monitoring checklist and alert thresholds | nCrypt</title>
+<meta name="description" content="What to monitor in a homelab, starting thresholds for disks, backups, UPS and certificates, and how to test each alert.">
 <link rel="canonical" href="https://ncrypt.nz/guides/homelab-monitoring/">
 <style>
   body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
@@ -16,6 +16,12 @@
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <meta property="og:image" content="https://ncrypt.nz/assets/images/og.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What should I monitor first?", "acceptedAnswer": {"@type": "Answer", "text": "Disk health, free space and whether backups ran. Add a restore test, since a backup that ran is not a backup that restores."}}, {"@type": "Question", "name": "When should a disk alert me?", "acceptedAnswer": {"@type": "Answer", "text": "As a starting point: any pending or reallocated sector, a failed self-test or a wear warning, and more than 80% full."}}, {"@type": "Question", "name": "Who monitors the monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Run monitoring on a second machine and add a heartbeat and an outside check, so a dead host or internet cut is noticed."}}, {"@type": "Question", "name": "Which monitoring tool do I need?", "acceptedAnswer": {"@type": "Answer", "text": "The pack does not require one. It records what you watch and whether the alert arrives, whatever tool sends it."}}]}</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Homelab monitoring checklist and alert thresholds">
+<meta property="og:description" content="What to monitor in a homelab, starting thresholds for disks, backups, UPS and certificates, and how to test each alert.">
+<meta property="og:url" content="https://ncrypt.nz/guides/homelab-monitoring/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://ncrypt.nz/guides/"}, {"@type": "ListItem", "position": 2, "name": "Homelab monitoring checklist and alert thresholds", "item": "https://ncrypt.nz/guides/homelab-monitoring/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "Homelab Monitoring Pack", "description": "What to monitor in a homelab, starting thresholds for disks, backups, UPS and certificates, and how to test each alert.", "brand": {"@type": "Brand", "name": "nCrypt"}, "offers": {"@type": "Offer", "price": "19", "priceCurrency": "NZD", "availability": "https://schema.org/InStock", "url": "https://ncrypt.nz/guides/homelab-monitoring/"}}</script>
 </head>
 <body>
 <nav><a href="/">nCrypt</a><a href="/guides/">Guides</a><a href="/labs/">Labs</a></nav>
@@ -36,6 +42,19 @@
 <h2>Which monitoring tool do I need?</h2>
 <p>The pack does not require one. It records what you watch and whether the alert arrives, whatever tool sends it.</p>
 
+<h2>How do I do it, step by step?</h2>
+<ol>
+  <li>List the hosts, disks and services you would miss.</li>
+  <li>Set a threshold for each: disk health, free space, backup age, power, certificate expiry.</li>
+  <li>Send every alert to one place you read.</li>
+  <li>Force one test alert per check and record the date.</li>
+  <li>Restore one file from backup and open it.</li>
+</ol>
+
+<h2>What does the result look like?</h2>
+<p>This is the summary page from a made-up example.</p>
+<p><img src="/assets/images/guides/homelab.png" width="830" height="620" style="max-width:100%;height:auto;border:1px solid #c9d4e0" loading="lazy" alt="Example summary: 2 of 12 checks have a tested alert, with the gaps listed"></p>
+
 <h2>What is in the Homelab Monitoring Pack?</h2>
 <ul>
   <li>Twelve checks with starting thresholds</li>
@@ -46,6 +65,12 @@
 <p>NZ$19, one-time, for use inside your own organisation. It records what you tell it; it is not an audit or certification. Checked in LibreOffice, not yet in Microsoft Excel.</p>
 <p><a class="buy" href="https://buy.stripe.com/14A00j9F30uSe849Otbo405">Buy for NZ$19</a></p>
 <p>There are no change-of-mind refunds. Your rights under the Consumer Guarantees Act and Fair Trading Act still apply. See <a href="/shop/terms/">terms, refunds and dispute resolution</a>.</p>
+<h2>Related</h2>
+<ul>
+  <li><a href="/guides/microsoft-365-recover-deleted-files/">Deleted something in Microsoft 365? Check you can get it back before you need to.</a></li>
+  <li><a href="/guides/staff-leaver-checklist/">Someone is leaving. What can they still open?</a></li>
+  <li><a href="/labs/proxmox-backup-restore-verification/">Field notes: verifying Proxmox backup restores</a></li>
+</ul>
 </main>
 <footer><p>NCRYPT LIMITED &middot; NZ company number 8234662 &middot; <a href="mailto:hello@ncrypt.nz">hello@ncrypt.nz</a> &middot; <a href="/privacy/">Privacy</a></p></footer>
 </body>

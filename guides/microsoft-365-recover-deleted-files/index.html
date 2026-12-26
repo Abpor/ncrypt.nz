@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Microsoft 365: can you recover deleted email and files? | nCrypt</title>
-<meta name="description" content="Recovery windows for Microsoft 365 email, OneDrive and SharePoint, and a free test you can run.">
+<title>Recover deleted Microsoft 365 email and files | nCrypt</title>
+<meta name="description" content="How long Microsoft 365 keeps deleted email, OneDrive and SharePoint files, and how to test a restore before you need one.">
 <link rel="canonical" href="https://ncrypt.nz/guides/microsoft-365-recover-deleted-files/">
 <style>
   body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
@@ -16,6 +16,11 @@
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <meta property="og:image" content="https://ncrypt.nz/assets/images/og.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How long do deleted files stay in OneDrive or SharePoint?", "acceptedAnswer": {"@type": "Answer", "text": "93 days in the recycle bin on work accounts. Your administrator may have changed this."}}, {"@type": "Question", "name": "How long can deleted email be recovered?", "acceptedAnswer": {"@type": "Answer", "text": "Exchange Online keeps permanently deleted mail for 14 days by default. An administrator can raise this to 30."}}, {"@type": "Question", "name": "Is Microsoft 365 backed up already?", "acceptedAnswer": {"@type": "Answer", "text": "Retention and recycle bins are not the same as a separate backup. If you need longer than these windows, you need a retention policy or a backup product."}}, {"@type": "Question", "name": "How do I test it?", "acceptedAnswer": {"@type": "Answer", "text": "Create a test file and email, delete them, restore them and time it. The free sheet lists the steps."}}]}</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Recover deleted Microsoft 365 email and files">
+<meta property="og:description" content="How long Microsoft 365 keeps deleted email, OneDrive and SharePoint files, and how to test a restore before you need one.">
+<meta property="og:url" content="https://ncrypt.nz/guides/microsoft-365-recover-deleted-files/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://ncrypt.nz/guides/"}, {"@type": "ListItem", "position": 2, "name": "Recover deleted Microsoft 365 email and files", "item": "https://ncrypt.nz/guides/microsoft-365-recover-deleted-files/"}]}</script>
 </head>
 <body>
 <nav><a href="/">nCrypt</a><a href="/guides/">Guides</a><a href="/labs/">Labs</a></nav>
@@ -36,8 +41,21 @@
 <h2>How do I test it?</h2>
 <p>Create a test file and email, delete them, restore them and time it. The free sheet lists the steps.</p>
 
+<h2>How do I do it, step by step?</h2>
+<ol>
+  <li>Create a test file and email with today&#x27;s date in the name, then wait 15 minutes.</li>
+  <li>Delete the file and restore it from the OneDrive or SharePoint recycle bin.</li>
+  <li>Delete the email, empty Deleted Items, then use Recover items deleted from this folder in Outlook.</li>
+  <li>Open both and note how long each took.</li>
+</ol>
+
 <p>General guidance, checked 27 December 2026. Menus, limits and platforms change, so confirm on your own system.</p>
 <p><a href="/restore-toolkit/">Testing more than Microsoft 365? The Restore Verification Toolkit records every system and what is still unproven.</a></p>
+<h2>Related</h2>
+<ul>
+  <li><a href="/guides/staff-leaver-checklist/">Someone is leaving. What can they still open?</a></li>
+  <li><a href="/guides/homelab-monitoring/">Would you know tonight if a disk or a backup failed?</a></li>
+</ul>
 </main>
 <footer><p>NCRYPT LIMITED &middot; NZ company number 8234662 &middot; <a href="mailto:hello@ncrypt.nz">hello@ncrypt.nz</a> &middot; <a href="/privacy/">Privacy</a></p></footer>
 </body>
