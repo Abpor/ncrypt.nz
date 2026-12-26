@@ -2,7 +2,7 @@
 title: 'Microsoft Clarity Recorded My Visitor, Then Explained Them in Gen Z Slang'
 slug: microsoft-clarity-session-recordings-ai-summaries
 description: 'Microsoft Clarity replays a visitor''s mouse, scrolls and clicks, then has AI sum up the visit. What it showed on my own site, how it works, and how to block it.'
-date: 2027-01-19
+date: 2027-01-14
 author: nCrypt Labs
 category: Security
 tags:
