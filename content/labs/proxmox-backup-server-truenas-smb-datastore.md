@@ -2,7 +2,7 @@
 title: 'Proxmox Backup Server on a TrueNAS SMB Share: Unauthorized, Unauthorized, Snapshot'
 slug: proxmox-backup-server-truenas-smb-datastore
 description: 'My SSD was wearing out and I was meant to be packing. How I pointed Proxmox Backup Server at a TrueNAS share, and every error on the way.'
-date: 2027-04-01
+date: 2027-02-25
 author: nCrypt Labs
 category: Reliability
 tags:
