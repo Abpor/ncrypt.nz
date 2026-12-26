@@ -27,10 +27,14 @@ From the repository root, so `functions/` is included:
 `sh scripts/build-public.sh && npx wrangler@4 pages deploy public --project-name ncrypt-nz --branch main`
 
 ## Free page and email sign-ups
-`functions/shop/free.js` (POST `/shop/free`) streams `free/who-must-be-responsible.pdf` from `ncrypt-shop`
-and stores each opted-in address as `optins/<email>.json`. Read the list in the Cloudflare R2 dashboard.
-To unsubscribe or delete someone, delete that object. Every email sent must name nCrypt and offer unsubscribe.
-Addresses are not verified.
+Double opt-in. `functions/shop/free.js` emails a link through the MXroute HTTP API; `functions/shop/confirm.js`
+records `optins/<email>.json` and streams `free/who-must-be-responsible.pdf` only after the person presses Confirm.
+
+- Secrets (both environments): `wrangler pages secret put SMTP_USER --project-name ncrypt-nz --env production`,
+  then `SMTP_PASSWORD`. Use a dedicated mailbox. Until both are set the form answers "Try again later".
+- R2 lifecycle rules delete `pending/` after 7 days and `sent/` after 1 day.
+- The list is `optins/` in the R2 dashboard. Only records with `confirmedAt` are confirmed.
+  To unsubscribe or delete someone, delete that object. Every email sent must name nCrypt and offer unsubscribe.
 
 ## Test
 `node --test tests/shop/download.test.mjs tests/shop/free.test.mjs`
