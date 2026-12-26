@@ -6,11 +6,12 @@
 const PRODUCTS = {
   'restore-toolkit': { key: 'restore-toolkit/ncrypt-restore-evidence-v1.zip', name: 'Restore Verification Toolkit' },
   'studio-toolkit': { key: 'studio-toolkit/ncrypt-studio-continuity-v1.zip', name: 'Studio Infrastructure Continuity Toolkit' },
+  'it-ownership-register': { key: 'it-ownership-register/ncrypt-it-ownership-register-v1.zip', name: 'IT Ownership Register' },
 };
 
 const DAYS_VALID = 30;
 
-const page = (status, title, body) => new Response(
+export const page = (status, title, body) => new Response(
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title} | nCrypt</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem}</style></head><body><h1>${title}</h1>${body}<p>Help: <a href="mailto:hello@ncrypt.nz">hello@ncrypt.nz</a> &middot; <a href="/shop/terms/">Terms, refunds and disputes</a></p></body></html>`,
   { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
 );
