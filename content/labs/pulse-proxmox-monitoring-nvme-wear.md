@@ -2,7 +2,7 @@
 title: 'Pulse, a Free Proxmox Monitor, Caught My Boot NVMe Wearing Out'
 slug: pulse-proxmox-monitoring-nvme-wear
 description: 'I installed Pulse to admire my Proxmox cluster. It showed me a worn boot drive, a flood of errors and a disk that eats every gigabyte I give it.'
-date: 2027-01-26
+date: 2027-01-19
 author: nCrypt Labs
 category: Homelab
 tags:
