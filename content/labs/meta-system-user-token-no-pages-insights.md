@@ -2,7 +2,7 @@
 title: 'The Meta Token That Could See Nothing: System Users, Insights and a Greyed-Out Button'
 slug: meta-system-user-token-no-pages-insights
 description: 'My Meta system user token was valid, had every scope I asked for and could reach no Pages at all. How I found out why, with the Python checks and the portfolio fix.'
-date: 2027-03-02
+date: 2027-02-11
 author: nCrypt Labs
 category: Automation
 tags:
