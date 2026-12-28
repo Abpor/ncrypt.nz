@@ -11,7 +11,7 @@ tags:
   - Payments
   - Ecommerce
   - Reconciliation
-status: draft
+status: published
 ---
 
 ## Setup
