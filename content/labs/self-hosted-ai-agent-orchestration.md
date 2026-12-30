@@ -14,7 +14,7 @@ tags:
   - Agent Zero
   - Ollama
   - Local AI
-status: draft
+status: published
 ---
 
 I want one intelligence that sits across my personal life, my businesses, my infrastructure, my research and my projects. Something closer to a chief of staff than a chatbot. It should remember, delegate, and tell me what happened without making me manage a swarm of agents.
